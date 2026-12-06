@@ -51,18 +51,7 @@ cd dz-cine-
 npm install
 ```
 
-### Environment Variables
 
-Create a `.env` file in the root directory:
-
-```env
-TMDB_KEY=your_tmdb_api_key
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_KEY=your_supabase_service_key
-ALLOWED_ORIGINS=http://localhost:3000
-TELEGRAM_BOT_TOKEN=your_telegram_bot_token
-```
 
 ### Running Locally
 
