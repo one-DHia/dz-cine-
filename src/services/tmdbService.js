@@ -359,6 +359,17 @@ export const tmdbService = {
           : undefined;
 
       return {
+        id: `tmdb-${type}-${tmdbId}`,
+        tmdbId: data.id || tmdbId,
+        title: data.title || data.name || undefined,
+        originalTitle: data.original_title || data.original_name || undefined,
+        type,
+        year: (data.release_date || data.first_air_date)
+          ? Number((data.release_date || data.first_air_date).slice(0, 4))
+          : undefined,
+        rating: data.vote_average ? Number(data.vote_average.toFixed(1)) : undefined,
+        poster: data.poster_path ? `${TMDB_IMAGE_BASE}w500${data.poster_path}` : undefined,
+        backdrop: data.backdrop_path ? `${TMDB_IMAGE_BASE}original${data.backdrop_path}` : undefined,
         overview: data.overview || undefined,
         duration: duration || undefined,
         director: directorObj?.name || undefined,
@@ -369,6 +380,35 @@ export const tmdbService = {
     } catch {
       return null;
     }
+  },
+
+  // Recommandations / titres similaires depuis TMDB (avec repli local par genre)
+  getRecommendations: async (tmdbId, type = 'movie', lang = 'fr', fallbackGenres = []) => {
+    const endpointType = type === 'movie' ? 'movie' : 'tv';
+
+    if (tmdbService.hasApiKey() && tmdbId) {
+      try {
+        let data = await tmdbFetch(`/${endpointType}/${tmdbId}/recommendations`, { page: 1 }, lang);
+        if (!data?.results?.length) {
+          data = await tmdbFetch(`/${endpointType}/${tmdbId}/similar`, { page: 1 }, lang);
+        }
+        const items = (data?.results || [])
+          .filter((i) => i.poster_path)
+          .slice(0, 12)
+          .map((i) => normalizeTmdbItem(i, type === 'anime' ? 'anime' : endpointType, lang));
+        if (items.length > 0) return items;
+      } catch {
+        // Fallback local below
+      }
+    }
+
+    // Fallback catalogue local
+    return CATALOG.filter(
+      (item) =>
+        item.tmdbId !== tmdbId &&
+        (item.type === type ||
+          item.genres?.some((g) => fallbackGenres.includes(g)))
+    ).slice(0, 6);
   },
 
   // Épisodes réels d'une saison depuis TMDB

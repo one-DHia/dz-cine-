@@ -1,9 +1,9 @@
 import React from 'react';
-import { Play, Info, Bookmark, Star } from 'lucide-react';
+import { Play, Info, Bookmark, Star, Share2 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 
 export default function HeroBanner({ media }) {
-  const { startPlaying, openModal, toggleWatchlist, isInWatchlist, t } = usePlayer();
+  const { startPlaying, openModal, openShare, toggleWatchlist, isInWatchlist, t } = usePlayer();
 
   if (!media) return null;
 
@@ -70,10 +70,20 @@ export default function HeroBanner({ media }) {
             >
               <Bookmark
                 size={18}
-                fill={inWatchlist ? 'var(--accent-gold)' : 'none'}
-                color={inWatchlist ? 'var(--accent-gold)' : 'currentColor'}
+                fill={inWatchlist ? 'currentColor' : 'none'}
               />
               {inWatchlist ? t.hero.inWatchlist : t.hero.addWatchlist}
+            </button>
+
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => openShare(media)}
+              title={t.modal.shareBtn}
+              aria-label={t.modal.shareBtn}
+            >
+              <Share2 size={17} />
+              <span>{t.modal.shareBtn}</span>
             </button>
           </div>
         </div>

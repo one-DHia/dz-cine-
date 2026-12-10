@@ -36,8 +36,12 @@ export function PlayerProvider({ children }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedGenre, setSelectedGenre] = useState('all');
 
-  // Detail Modal
+  // Detail Modal & Share Modal
   const [activeModalMedia, setActiveModalMedia] = useState(null);
+  const [shareMedia, setShareMedia] = useState(null);
+
+  const openShare = (media) => setShareMedia(media);
+  const closeShare = () => setShareMedia(null);
 
   // Open Legal Page directly to a specific tab
   const openLegalPage = (section = 'terms') => {
@@ -220,6 +224,9 @@ export function PlayerProvider({ children }) {
         activeModalMedia,
         openModal,
         closeModal,
+        shareMedia,
+        openShare,
+        closeShare,
         cookieConsent,
         saveCookieConsent,
         continueWatching,

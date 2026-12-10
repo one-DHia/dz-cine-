@@ -1,5 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { X, ChevronLeft, ChevronRight, Maximize, Minimize, ShieldCheck, Film } from 'lucide-react';
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Maximize,
+  Minimize,
+  ShieldCheck,
+  Film,
+  ListVideo,
+  Play,
+  Loader2,
+} from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { getStreamUrl, STREAM_SERVERS } from '../services/streamProviders';
 import { tmdbService } from '../services/tmdbService';
@@ -11,8 +22,80 @@ export default function VideoPlayer() {
   const [resolvedTrailer, setResolvedTrailer] = useState(null);
   const [loadingTrailer, setLoadingTrailer] = useState(false);
 
-  const { isOpen, media, season, episode, serverId } = playerState;
+  // Netflix-style in-player Episodes Drawer state
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerSeason, setDrawerSeason] = useState(1);
+  const [playerSeasons, setPlayerSeasons] = useState([]);
+  const [drawerEpisodes, setDrawerEpisodes] = useState([]);
+  const [loadingDrawerEps, setLoadingDrawerEps] = useState(false);
 
+  const { isOpen, media, season, episode, serverId } = playerState;
+  const isSeriesOrAnime = Boolean(media && (media.type === 'tv' || media.type === 'anime'));
+
+  // Sync drawer season when current playing season changes
+  useEffect(() => {
+    setDrawerSeason(season);
+  }, [season]);
+
+  // Close drawer when player closes
+  useEffect(() => {
+    if (!isOpen) setDrawerOpen(false);
+  }, [isOpen]);
+
+  // Fetch seasons metadata for the active series
+  useEffect(() => {
+    let active = true;
+    if (!isOpen || !media || !isSeriesOrAnime) {
+      setPlayerSeasons([]);
+      return;
+    }
+
+    if (media.seasons?.length) {
+      setPlayerSeasons(media.seasons);
+    }
+
+    if (tmdbService.hasApiKey() && media.tmdbId) {
+      tmdbService.getMediaDetails(media.tmdbId, media.type, language).then((details) => {
+        if (active && details?.seasons?.length) {
+          setPlayerSeasons(details.seasons);
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, media, isSeriesOrAnime, language]);
+
+  // Fetch episodes for the drawer season when drawer opens or drawerSeason changes
+  useEffect(() => {
+    let active = true;
+    if (!drawerOpen || !media || !isSeriesOrAnime) return;
+
+    const localSeason = playerSeasons.find((s) => s.seasonNumber === drawerSeason);
+    if (localSeason?.episodes?.length && !tmdbService.hasApiKey()) {
+      setDrawerEpisodes(localSeason.episodes);
+      return;
+    }
+
+    if (tmdbService.hasApiKey() && media.tmdbId) {
+      setLoadingDrawerEps(true);
+      tmdbService.getSeasonEpisodes(media.tmdbId, drawerSeason, language).then((eps) => {
+        if (active) {
+          setDrawerEpisodes(eps || localSeason?.episodes || t.modal.fallbackEpisodes);
+          setLoadingDrawerEps(false);
+        }
+      });
+    } else {
+      setDrawerEpisodes(localSeason?.episodes || t.modal.fallbackEpisodes);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [drawerOpen, drawerSeason, media, isSeriesOrAnime, language, playerSeasons, t.modal.fallbackEpisodes]);
+
+  // Fetch official TMDB trailer when server4 is active
   useEffect(() => {
     let active = true;
     if (!isOpen || !media || serverId !== 'server4') {
@@ -66,7 +149,11 @@ export default function VideoPlayer() {
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        closePlayer();
+        if (drawerOpen) {
+          setDrawerOpen(false);
+        } else {
+          closePlayer();
+        }
       } else if (e.key.toLowerCase() === 'f') {
         toggleFullscreen();
       }
@@ -74,13 +161,11 @@ export default function VideoPlayer() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, closePlayer, toggleFullscreen]);
+  }, [isOpen, drawerOpen, closePlayer, toggleFullscreen]);
 
   if (!isOpen || !media) return null;
 
-  const isSeriesOrAnime = media.type === 'tv' || media.type === 'anime';
-
-  const seasons = media.seasons || [];
+  const seasons = playerSeasons.length ? playerSeasons : media.seasons || [];
   const currentSeasonIndex = seasons.findIndex((s) => s.seasonNumber === season);
   const currentSeasonObj = currentSeasonIndex >= 0 ? seasons[currentSeasonIndex] : null;
   const maxEpisodesInSeason = currentSeasonObj?.episodes?.length || currentSeasonObj?.episodeCount || null;
@@ -142,6 +227,17 @@ export default function VideoPlayer() {
         )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {isSeriesOrAnime && (
+            <button
+              type="button"
+              className={`btn-ctrl ${drawerOpen ? 'active-ctrl' : ''}`}
+              onClick={() => setDrawerOpen((prev) => !prev)}
+            >
+              <ListVideo size={16} />
+              <span>{t.player.episodesDrawerBtn}</span>
+            </button>
+          )}
+
           <button
             type="button"
             className="player-close-btn"
@@ -185,6 +281,84 @@ export default function VideoPlayer() {
             <h3 className="empty-title">{t.player.trailerUnavailable}</h3>
             <p className="empty-text">{t.player.trailerHint}</p>
           </div>
+        )}
+
+        {/* Netflix-style In-Player Episodes & Seasons Drawer */}
+        {isSeriesOrAnime && drawerOpen && (
+          <aside className="player-episodes-drawer">
+            <div className="player-drawer-header">
+              <div className="player-drawer-title">{t.modal.episodesTitle}</div>
+              <button
+                type="button"
+                className="player-close-btn"
+                style={{ width: 32, height: 32 }}
+                onClick={() => setDrawerOpen(false)}
+                aria-label={t.modal.close}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            {seasons.length > 1 && (
+              <div className="player-drawer-seasons">
+                <select
+                  className="season-select-dropdown"
+                  style={{ width: '100%' }}
+                  value={drawerSeason}
+                  onChange={(e) => setDrawerSeason(Number(e.target.value))}
+                >
+                  {seasons.map((s) => (
+                    <option key={s.seasonNumber} value={s.seasonNumber}>
+                      {s.name || t.modal.seasonLabel(s.seasonNumber)}
+                      {s.episodeCount ? ` (${s.episodeCount})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="player-drawer-list">
+              {loadingDrawerEps ? (
+                <div className="infinite-loader" style={{ padding: '24px 0' }}>
+                  <Loader2 size={22} className="spin" />
+                </div>
+              ) : (
+                drawerEpisodes.map((ep) => {
+                  const isPlayingThis =
+                    drawerSeason === season && ep.episodeNumber === episode;
+                  return (
+                    <button
+                      key={ep.episodeNumber}
+                      type="button"
+                      className={`player-drawer-ep ${isPlayingThis ? 'active' : ''}`}
+                      onClick={() => {
+                        switchEpisode(drawerSeason, ep.episodeNumber);
+                        setDrawerOpen(false);
+                      }}
+                    >
+                      <div className="player-drawer-thumb">
+                        <img
+                          src={ep.still || media.backdrop || media.poster}
+                          alt={ep.title}
+                          loading="lazy"
+                        />
+                        <span className="player-drawer-play">
+                          <Play size={14} fill="currentColor" />
+                        </span>
+                      </div>
+                      <div className="player-drawer-ep-info">
+                        <span className="episode-number">
+                          {t.modal.episodeTag(drawerSeason, ep.episodeNumber)}
+                        </span>
+                        <span className="player-drawer-ep-name">{ep.title}</span>
+                        <span className="episode-time">{ep.duration}</span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </aside>
         )}
       </main>
 

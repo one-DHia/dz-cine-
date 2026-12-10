@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Star, Bookmark, X } from 'lucide-react';
+import { Play, Star, Bookmark, Share2, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 
 export default function MediaCard({
@@ -9,7 +9,7 @@ export default function MediaCard({
   resumeLabel = null,
   onRemoveResume = null,
 }) {
-  const { openModal, startPlaying, toggleWatchlist, isInWatchlist, t } = usePlayer();
+  const { openModal, openShare, startPlaying, toggleWatchlist, isInWatchlist, t } = usePlayer();
 
   if (!media) return null;
 
@@ -82,6 +82,19 @@ export default function MediaCard({
               size={15}
               fill={inWatchlist ? 'currentColor' : 'none'}
             />
+          </button>
+
+          <button
+            type="button"
+            className="btn-icon card-bookmark-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              openShare(media);
+            }}
+            title={t.modal.shareBtn}
+            aria-label={t.modal.shareBtn}
+          >
+            <Share2 size={14} />
           </button>
         </div>
 

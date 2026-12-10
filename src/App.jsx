@@ -6,6 +6,7 @@ import LandingPage from './components/LandingPage';
 import HeroBanner from './components/HeroBanner';
 import MediaRow from './components/MediaRow';
 import MediaModal from './components/MediaModal';
+import ShareModal from './components/ShareModal';
 import VideoPlayer from './components/VideoPlayer';
 import WatchlistPage from './components/WatchlistPage';
 import ExploreView from './components/ExploreView';
@@ -27,9 +28,40 @@ const FALLBACK_CATALOG = {
 };
 
 function MainContent() {
-  const { currentTab, watchlist, continueWatching, language, t } = usePlayer();
+  const { currentTab, setCurrentTab, openModal, watchlist, continueWatching, language, t } = usePlayer();
   const [homeCatalog, setHomeCatalog] = useState(FALLBACK_CATALOG);
+  const [personalizedRecs, setPersonalizedRecs] = useState({ seedTitle: '', items: [] });
 
+  // Handle shared deep-links like /?watch=movie-693134 or /?watch=tv-1396
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const watchParam = params.get('watch');
+    if (!watchParam) return;
+
+    const match = watchParam.match(/^(movie|tv|anime)-(\d+)$/);
+    if (!match) return;
+
+    const [, rawType, rawId] = match;
+    const tmdbId = Number(rawId);
+
+    const localHit = CATALOG.find((m) => m.tmdbId === tmdbId);
+    if (localHit) {
+      setCurrentTab('home');
+      openModal(localHit);
+      return;
+    }
+
+    if (tmdbService.hasApiKey()) {
+      tmdbService.getMediaDetails(tmdbId, rawType, language).then((details) => {
+        if (details && details.title) {
+          setCurrentTab('home');
+          openModal(details);
+        }
+      });
+    }
+  }, []);
+
+  // Load live TMDB catalog on language change
   useEffect(() => {
     let active = true;
     if (!tmdbService.hasApiKey()) return;
@@ -49,6 +81,28 @@ function MainContent() {
       active = false;
     };
   }, [language]);
+
+  // Personalized recommendations row based on last watched or last bookmarked item
+  const seedMedia = continueWatching[0]?.media || watchlist[0] || null;
+  useEffect(() => {
+    let active = true;
+    if (!seedMedia) {
+      setPersonalizedRecs({ seedTitle: '', items: [] });
+      return;
+    }
+
+    tmdbService
+      .getRecommendations(seedMedia.tmdbId, seedMedia.type, language, seedMedia.genres || [])
+      .then((items) => {
+        if (active && items?.length) {
+          setPersonalizedRecs({ seedTitle: seedMedia.title, items });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [seedMedia?.tmdbId, seedMedia?.id, language]);
 
   return (
     <div className="app-container">
@@ -75,6 +129,13 @@ function MainContent() {
               />
             )}
 
+            {personalizedRecs.items.length > 0 && (
+              <MediaRow
+                title={t.sections.recommendedForYou(personalizedRecs.seedTitle)}
+                items={personalizedRecs.items}
+              />
+            )}
+
             {watchlist.length > 0 && (
               <MediaRow title={t.sections.watchlist} items={watchlist} />
             )}
@@ -95,6 +156,7 @@ function MainContent() {
       <Footer />
 
       <MediaModal />
+      <ShareModal />
       <VideoPlayer />
       <CookieBanner />
       <MobileNav />
