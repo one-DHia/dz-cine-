@@ -95,7 +95,7 @@ function normalizeTmdbItem(item, forcedType = null, lang = 'fr') {
         : 'Synopsis non disponible.'),
     poster: item.poster_path
       ? `${TMDB_IMAGE_BASE}w500${item.poster_path}`
-      : 'https://placehold.co/500x750/12151b/ff4d2e?text=CINESTHETE',
+      : 'https://placehold.co/500x750/1c1c1e/f5f5f7?text=dz.cine',
     backdrop: item.backdrop_path ? `${TMDB_IMAGE_BASE}original${item.backdrop_path}` : '',
     isAuteur: (item.vote_average || 0) >= 8.0,
   };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { usePlayer } from '../context/PlayerContext';
 import { CATALOG } from '../data/catalogData';
 import { tmdbService } from '../services/tmdbService';
@@ -52,12 +52,16 @@ export default function ExploreView() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const sentinelRef = useRef(null);
+  const loadingMoreRef = useRef(false);
 
-  // Reset and fetch page 1 when filters, search, or language change
+  // Reset and load page 1 when filters, search, or language change
   useEffect(() => {
     let isMounted = true;
     const trimmedQuery = searchQuery.trim();
     setPage(1);
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
 
     if (trimmedQuery.length > 0) {
       setLoading(true);
@@ -76,7 +80,6 @@ export default function ExploreView() {
       };
     }
 
-    // No search query: fetch live TMDB Discover catalog if API key is present
     if (tmdbService.hasApiKey()) {
       setLoading(true);
       tmdbService
@@ -103,7 +106,6 @@ export default function ExploreView() {
       };
     }
 
-    // Offline / no API key fallback
     setItems(applyLocalFilters(CATALOG, selectedCategory, selectedGenre));
     setTotalPages(1);
     setLoading(false);
@@ -112,16 +114,28 @@ export default function ExploreView() {
     };
   }, [searchQuery, selectedCategory, selectedGenre, language]);
 
-  const handleLoadMore = async () => {
-    if (loadingMore || page >= totalPages || !tmdbService.hasApiKey()) return;
-    const nextPage = page + 1;
+  const loadNextPage = useCallback(async () => {
+    if (
+      loadingMoreRef.current ||
+      loading ||
+      page >= totalPages ||
+      searchQuery.trim().length > 0 ||
+      !tmdbService.hasApiKey()
+    ) {
+      return;
+    }
+
+    loadingMoreRef.current = true;
     setLoadingMore(true);
+    const nextPage = page + 1;
+
     const res = await tmdbService.discoverMedia({
       category: selectedCategory,
       genre: selectedGenre,
       page: nextPage,
       lang: language,
     });
+
     if (res?.items?.length) {
       setItems((prev) => {
         const seen = new Set(prev.map((i) => i.id));
@@ -130,8 +144,28 @@ export default function ExploreView() {
       });
       setPage(nextPage);
     }
+
+    loadingMoreRef.current = false;
     setLoadingMore(false);
-  };
+  }, [loading, page, totalPages, searchQuery, selectedCategory, selectedGenre, language]);
+
+  // Automatic infinite scroll via IntersectionObserver
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || searchQuery.trim().length > 0 || page >= totalPages) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadNextPage();
+        }
+      },
+      { rootMargin: '420px 0px' }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [loadNextPage, searchQuery, page, totalPages]);
 
   return (
     <div className="media-section" style={{ marginTop: 20 }}>
@@ -139,7 +173,6 @@ export default function ExploreView() {
 
       <div className="section-header" style={{ marginTop: 24 }}>
         <div className="section-title-wrap">
-          <span className="section-indicator" />
           <h2 className="section-title">
             {searchQuery ? t.sections.searchResults(searchQuery) : t.sections.fullCatalog}
           </h2>
@@ -148,8 +181,8 @@ export default function ExploreView() {
       </div>
 
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '60px 0', color: 'var(--accent-gold)' }}>
-          <Loader2 size={36} className="spin" style={{ animation: 'spin 1s linear infinite' }} />
+        <div className="infinite-loader">
+          <Loader2 size={32} className="spin" />
         </div>
       ) : items.length === 0 ? (
         <div className="empty-state">
@@ -166,22 +199,13 @@ export default function ExploreView() {
           </div>
 
           {!searchQuery.trim() && page < totalPages && (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28 }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={handleLoadMore}
-                disabled={loadingMore}
-              >
-                {loadingMore ? (
-                  <>
-                    <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
-                    <span>{t.explore.loadingMore}</span>
-                  </>
-                ) : (
-                  <span>{t.explore.loadMore}</span>
-                )}
-              </button>
+            <div ref={sentinelRef} className="infinite-loader">
+              {loadingMore && (
+                <>
+                  <Loader2 size={22} className="spin" />
+                  <span>{t.explore.loadingMore}</span>
+                </>
+              )}
             </div>
           )}
         </>

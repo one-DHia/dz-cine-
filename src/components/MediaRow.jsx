@@ -3,16 +3,15 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import MediaCard from './MediaCard';
 
-export default function MediaRow({ title, items = [] }) {
+export default function MediaRow({ title, items = [], isContinue = false }) {
   const scrollRef = useRef(null);
-  const { isRTL, t } = usePlayer();
+  const { isRTL, removeContinueEntry, t } = usePlayer();
 
   if (!items || items.length === 0) return null;
 
-  // RTL-aware horizontal scroll: "prev" scrolls toward inline-start, "next" toward inline-end
   const handleScroll = (direction) => {
     if (!scrollRef.current) return;
-    const step = 420;
+    const step = 460;
     const delta = direction === 'prev' ? (isRTL ? step : -step) : (isRTL ? -step : step);
     scrollRef.current.scrollBy({ left: delta, behavior: 'smooth' });
   };
@@ -21,9 +20,8 @@ export default function MediaRow({ title, items = [] }) {
     <section className="media-section">
       <div className="section-header">
         <div className="section-title-wrap">
-          <span className="section-indicator" />
           <h2 className="section-title">{title}</h2>
-          <span className="section-count">({items.length})</span>
+          <span className="section-count">{items.length}</span>
         </div>
       </div>
 
@@ -38,9 +36,25 @@ export default function MediaRow({ title, items = [] }) {
         </button>
 
         <div className="carousel-scroll" ref={scrollRef}>
-          {items.map((item) => (
-            <MediaCard key={item.id} media={item} />
-          ))}
+          {items.map((item) => {
+            if (isContinue) {
+              const isSeries = item.media?.type !== 'movie';
+              const resumeLabel = isSeries
+                ? t.card.resumeEpisode(item.season, item.episode)
+                : t.card.resumeMovie;
+              return (
+                <MediaCard
+                  key={item.id}
+                  media={item.media}
+                  season={item.season}
+                  episode={item.episode}
+                  resumeLabel={resumeLabel}
+                  onRemoveResume={() => removeContinueEntry(item.id)}
+                />
+              );
+            }
+            return <MediaCard key={item.id} media={item} />;
+          })}
         </div>
 
         <button

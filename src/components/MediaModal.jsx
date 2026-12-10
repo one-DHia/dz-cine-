@@ -4,21 +4,34 @@ import { usePlayer } from '../context/PlayerContext';
 import { tmdbService } from '../services/tmdbService';
 
 export default function MediaModal() {
-  const { activeModalMedia, closeModal, startPlaying, toggleWatchlist, isInWatchlist, language, t } = usePlayer();
+  const {
+    activeModalMedia,
+    closeModal,
+    startPlaying,
+    toggleWatchlist,
+    isInWatchlist,
+    getSavedProgress,
+    language,
+    t,
+  } = usePlayer();
+
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [enrichedMedia, setEnrichedMedia] = useState(null);
   const [liveEpisodes, setLiveEpisodes] = useState(null);
 
-  // Reset state & fetch full TMDB details when modal media opens
+  const savedProgress = activeModalMedia ? getSavedProgress(activeModalMedia) : null;
+
   useEffect(() => {
-    setSelectedSeason(1);
     setLiveEpisodes(null);
 
     if (!activeModalMedia) {
       setEnrichedMedia(null);
+      setSelectedSeason(1);
       return;
     }
 
+    const saved = getSavedProgress(activeModalMedia);
+    setSelectedSeason(saved?.season || 1);
     setEnrichedMedia(activeModalMedia);
 
     let active = true;
@@ -48,7 +61,6 @@ export default function MediaModal() {
     };
   }, [activeModalMedia, language]);
 
-  // Fetch real season episodes from TMDB when season changes
   useEffect(() => {
     if (!activeModalMedia) return;
     const isSeries = activeModalMedia.type === 'tv' || activeModalMedia.type === 'anime';
@@ -87,6 +99,9 @@ export default function MediaModal() {
     media.seasons?.find((s) => s.seasonNumber === selectedSeason) || media.seasons?.[0];
   const episodes = liveEpisodes || currentSeasonData?.episodes || t.modal.fallbackEpisodes;
 
+  const playSeason = savedProgress?.season || selectedSeason || 1;
+  const playEpisode = savedProgress?.episode || 1;
+
   return (
     <div className="modal-overlay" onClick={closeModal}>
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
@@ -117,7 +132,7 @@ export default function MediaModal() {
             <div className="modal-info">
               <div className="modal-badges">
                 <span className="badge-rating">
-                  <Star size={13} fill="var(--accent-green)" />
+                  <Star size={12} fill="currentColor" />
                   {media.rating} / 10
                 </span>
                 <span className={`card-type-badge ${media.type}`}>
@@ -129,24 +144,28 @@ export default function MediaModal() {
 
               <h2 className="modal-title">{media.title}</h2>
               {media.originalTitle && media.originalTitle !== media.title && (
-                <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: 12, fontStyle: 'italic' }}>
+                <div className="modal-original-title">
                   {t.modal.originalTitle} : {media.originalTitle}
                 </div>
               )}
 
               <p className="modal-synopsis">{media.overview}</p>
 
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
+              <div className="modal-actions-row">
                 <button
                   type="button"
                   className="btn-primary"
                   onClick={() => {
-                    startPlaying(media, selectedSeason, 1);
+                    startPlaying(media, playSeason, playEpisode);
                     closeModal();
                   }}
                 >
                   <Play size={18} fill="currentColor" />
-                  {isSeriesOrAnime ? t.modal.watchSeries : t.modal.watchMovie}
+                  {isSeriesOrAnime
+                    ? savedProgress
+                      ? t.modal.resumeSeries(playSeason, playEpisode)
+                      : t.modal.watchSeries
+                    : t.modal.watchMovie}
                 </button>
 
                 <button
@@ -156,8 +175,7 @@ export default function MediaModal() {
                 >
                   <Bookmark
                     size={18}
-                    fill={inWatchlist ? 'var(--accent-gold)' : 'none'}
-                    color={inWatchlist ? 'var(--accent-gold)' : 'currentColor'}
+                    fill={inWatchlist ? 'currentColor' : 'none'}
                   />
                   {inWatchlist ? t.modal.inWatchlist : t.modal.addWatchlist}
                 </button>
@@ -190,7 +208,6 @@ export default function MediaModal() {
             <div className="episodes-section">
               <div className="episodes-header">
                 <div className="section-title-wrap">
-                  <span className="section-indicator" />
                   <h3 className="section-title">{t.modal.episodesTitle}</h3>
                 </div>
 
@@ -210,35 +227,40 @@ export default function MediaModal() {
               </div>
 
               <div className="episodes-list">
-                {episodes.map((ep) => (
-                  <div
-                    key={ep.episodeNumber}
-                    className="episode-card"
-                    onClick={() => {
-                      startPlaying(media, selectedSeason, ep.episodeNumber);
-                      closeModal();
-                    }}
-                  >
-                    <div className="episode-thumb">
-                      <img
-                        src={ep.still || media.backdrop || media.poster}
-                        alt={ep.title}
-                        loading="lazy"
-                      />
-                      <div className="episode-play-icon">
-                        <Play size={18} fill="currentColor" />
+                {episodes.map((ep) => {
+                  const isCurrentSaved =
+                    savedProgress?.season === selectedSeason &&
+                    savedProgress?.episode === ep.episodeNumber;
+                  return (
+                    <div
+                      key={ep.episodeNumber}
+                      className={`episode-card ${isCurrentSaved ? 'active' : ''}`}
+                      onClick={() => {
+                        startPlaying(media, selectedSeason, ep.episodeNumber);
+                        closeModal();
+                      }}
+                    >
+                      <div className="episode-thumb">
+                        <img
+                          src={ep.still || media.backdrop || media.poster}
+                          alt={ep.title}
+                          loading="lazy"
+                        />
+                        <div className="episode-play-icon">
+                          <Play size={18} fill="currentColor" />
+                        </div>
+                      </div>
+
+                      <div className="episode-details">
+                        <span className="episode-number">
+                          {t.modal.episodeTag(selectedSeason, ep.episodeNumber)}
+                        </span>
+                        <h4 className="episode-name">{ep.title}</h4>
+                        <span className="episode-time">{ep.duration}</span>
                       </div>
                     </div>
-
-                    <div className="episode-details">
-                      <span className="episode-number">
-                        {t.modal.episodeTag(selectedSeason, ep.episodeNumber)}
-                      </span>
-                      <h4 className="episode-name">{ep.title}</h4>
-                      <span className="episode-time">{ep.duration}</span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

@@ -12,7 +12,8 @@ import ExploreView from './components/ExploreView';
 import FilterBar from './components/FilterBar';
 import Footer from './components/Footer';
 import CookieBanner from './components/CookieBanner';
-import LegalModal from './components/LegalModal';
+import LegalPage from './components/LegalPage';
+import DonationPage from './components/DonationPage';
 
 import { FEATURED_MEDIA, CATALOG } from './data/catalogData';
 import { tmdbService } from './services/tmdbService';
@@ -26,10 +27,9 @@ const FALLBACK_CATALOG = {
 };
 
 function MainContent() {
-  const { currentTab, watchlist, language, t } = usePlayer();
+  const { currentTab, watchlist, continueWatching, language, t } = usePlayer();
   const [homeCatalog, setHomeCatalog] = useState(FALLBACK_CATALOG);
 
-  // Load full live TMDB catalog whenever language changes (if VITE_TMDB_API_KEY is set)
   useEffect(() => {
     let active = true;
     if (!tmdbService.hasApiKey()) return;
@@ -67,6 +67,14 @@ function MainContent() {
             <HeroBanner media={homeCatalog.featured} />
             <FilterBar />
 
+            {continueWatching.length > 0 && (
+              <MediaRow
+                title={t.sections.continueWatching}
+                items={continueWatching}
+                isContinue={true}
+              />
+            )}
+
             {watchlist.length > 0 && (
               <MediaRow title={t.sections.watchlist} items={watchlist} />
             )}
@@ -80,13 +88,14 @@ function MainContent() {
 
         {currentTab === 'explore' && <ExploreView />}
         {currentTab === 'watchlist' && <WatchlistPage />}
+        {currentTab === 'donate' && <DonationPage />}
+        {currentTab === 'legal' && <LegalPage />}
       </main>
 
       <Footer />
 
       <MediaModal />
       <VideoPlayer />
-      <LegalModal />
       <CookieBanner />
       <MobileNav />
     </div>

@@ -25,7 +25,7 @@ class ErrorBoundary extends React.Component {
             fontFamily: 'monospace',
           }}
         >
-          <h2 style={{ color: '#ff4d2e', marginBottom: 12 }}>Erreur d’affichage CINESTHÈTE</h2>
+          <h2 style={{ color: '#0a84ff', marginBottom: 12 }}>Erreur d’affichage dz.cine</h2>
           <pre style={{ whiteSpace: 'pre-wrap', color: '#a7a39c' }}>
             {String(this.state.error?.stack || this.state.error)}
           </pre>

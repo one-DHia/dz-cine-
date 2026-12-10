@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Film, Search, Sparkles, Compass, Bookmark, Globe, Home, X } from 'lucide-react';
+import { Search, Heart, Globe, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { LANGUAGES } from '../i18n/translations';
 
@@ -17,7 +17,6 @@ export default function Navbar() {
 
   const searchInputRef = useRef(null);
 
-  // Quick keyboard shortcut "/" to focus search
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (
@@ -36,29 +35,31 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        {/* Brand Logo */}
+        {/* dz.cine Apple-style Brand Mark */}
         <button
           type="button"
           className="brand-logo"
           onClick={() => setCurrentTab('landing')}
+          aria-label="dz.cine"
         >
-          <div className="brand-symbol">
-            <Film size={19} strokeWidth={2.3} />
-          </div>
-          <div className="brand-text">
-            <span className="brand-title">CINESTHÈTE</span>
-            <span className="brand-subtitle">{t.brandSubtitle}</span>
-          </div>
+          <span className="brand-symbol" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="4" width="20" height="16" rx="4.5" stroke="currentColor" strokeWidth="2.1" />
+              <path d="M10 9.2L15.4 12L10 14.8V9.2Z" fill="currentColor" />
+            </svg>
+          </span>
+          <span className="brand-title">
+            dz<span className="brand-dot">.</span>cine
+          </span>
         </button>
 
-        {/* Desktop Navigation Links */}
+        {/* Centered Apple TV+ Navigation */}
         <nav className="nav-links" aria-label="Navigation principale">
           <button
             type="button"
             className={`nav-link-btn ${currentTab === 'landing' ? 'active' : ''}`}
             onClick={() => setCurrentTab('landing')}
           >
-            <Home size={15} />
             <span>{t.nav.landing}</span>
           </button>
           <button
@@ -66,7 +67,6 @@ export default function Navbar() {
             className={`nav-link-btn ${currentTab === 'home' ? 'active' : ''}`}
             onClick={() => setCurrentTab('home')}
           >
-            <Sparkles size={15} />
             <span>{t.nav.home}</span>
           </button>
           <button
@@ -74,7 +74,6 @@ export default function Navbar() {
             className={`nav-link-btn ${currentTab === 'explore' ? 'active' : ''}`}
             onClick={() => setCurrentTab('explore')}
           >
-            <Compass size={15} />
             <span>{t.nav.explore}</span>
           </button>
           <button
@@ -82,16 +81,23 @@ export default function Navbar() {
             className={`nav-link-btn ${currentTab === 'watchlist' ? 'active' : ''}`}
             onClick={() => setCurrentTab('watchlist')}
           >
-            <Bookmark size={15} />
             <span>{t.nav.watchlist}</span>
             {watchlist.length > 0 && <span className="badge-count">{watchlist.length}</span>}
           </button>
+          <button
+            type="button"
+            className={`nav-link-btn ${currentTab === 'donate' ? 'active' : ''}`}
+            onClick={() => setCurrentTab('donate')}
+          >
+            <Heart size={13} />
+            <span>{t.nav.donate}</span>
+          </button>
         </nav>
 
-        {/* Search & Language Switcher */}
+        {/* Right Actions: Search + Language */}
         <div className="nav-actions">
           <div className="search-bar">
-            <Search size={15} className="search-icon" />
+            <Search size={14} className="search-icon" />
             <input
               ref={searchInputRef}
               type="text"
@@ -111,7 +117,7 @@ export default function Navbar() {
                 onClick={() => setSearchQuery('')}
                 aria-label={t.nav.clearSearch}
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             ) : (
               <kbd className="search-kbd" aria-hidden="true">/</kbd>
@@ -119,7 +125,7 @@ export default function Navbar() {
           </div>
 
           <div className="lang-switcher" role="group" aria-label={t.nav.languageLabel}>
-            <Globe size={14} className="lang-globe-icon" aria-hidden="true" />
+            <Globe size={13} className="lang-globe-icon" aria-hidden="true" />
             {LANGUAGES.map((lang) => (
               <button
                 key={lang.code}

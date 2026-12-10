@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Sparkles, Compass, Bookmark, Globe } from 'lucide-react';
+import { Home, Sparkles, Compass, Bookmark, Heart, Globe } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { LANGUAGES } from '../i18n/translations';
 
@@ -19,7 +19,7 @@ export default function MobileNav() {
         className={`mobile-nav-item ${currentTab === 'landing' ? 'active' : ''}`}
         onClick={() => setCurrentTab('landing')}
       >
-        <Home size={20} />
+        <Home size={19} />
         <span>{t.mobileNav.landing}</span>
       </button>
 
@@ -28,7 +28,7 @@ export default function MobileNav() {
         className={`mobile-nav-item ${currentTab === 'home' ? 'active' : ''}`}
         onClick={() => setCurrentTab('home')}
       >
-        <Sparkles size={20} />
+        <Sparkles size={19} />
         <span>{t.mobileNav.home}</span>
       </button>
 
@@ -37,7 +37,7 @@ export default function MobileNav() {
         className={`mobile-nav-item ${currentTab === 'explore' ? 'active' : ''}`}
         onClick={() => setCurrentTab('explore')}
       >
-        <Compass size={20} />
+        <Compass size={19} />
         <span>{t.mobileNav.explore}</span>
       </button>
 
@@ -46,9 +46,18 @@ export default function MobileNav() {
         className={`mobile-nav-item ${currentTab === 'watchlist' ? 'active' : ''}`}
         onClick={() => setCurrentTab('watchlist')}
       >
-        <Bookmark size={20} />
+        <Bookmark size={19} />
         <span>{t.mobileNav.watchlist}</span>
         {watchlist.length > 0 && <span className="badge-count">{watchlist.length}</span>}
+      </button>
+
+      <button
+        type="button"
+        className={`mobile-nav-item ${currentTab === 'donate' ? 'active' : ''}`}
+        onClick={() => setCurrentTab('donate')}
+      >
+        <Heart size={19} />
+        <span>{t.mobileNav.donate}</span>
       </button>
 
       <button
@@ -57,7 +66,7 @@ export default function MobileNav() {
         onClick={cycleLanguage}
         aria-label={t.nav.languageLabel}
       >
-        <Globe size={20} />
+        <Globe size={19} />
         <span>{language.toUpperCase()}</span>
       </button>
     </nav>

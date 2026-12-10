@@ -1,14 +1,19 @@
 import React from 'react';
-import { Play, Star, Bookmark } from 'lucide-react';
+import { Play, Star, Bookmark, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 
-export default function MediaCard({ media, season = 1, episode = 1 }) {
+export default function MediaCard({
+  media,
+  season = 1,
+  episode = 1,
+  resumeLabel = null,
+  onRemoveResume = null,
+}) {
   const { openModal, startPlaying, toggleWatchlist, isInWatchlist, t } = usePlayer();
 
   if (!media) return null;
 
   const inWatchlist = isInWatchlist(media.id);
-
   const getTypeLabel = (type) => t.types[type] || t.types.movie;
 
   return (
@@ -21,16 +26,32 @@ export default function MediaCard({ media, season = 1, episode = 1 }) {
           loading="lazy"
         />
 
-        {/* Badges */}
+        {/* Top Badges */}
         <div className="card-badges">
           <span className={`card-type-badge ${media.type}`}>
             {getTypeLabel(media.type)}
           </span>
           <span className="card-rating-badge">
-            <Star size={11} fill="var(--accent-green)" />
+            <Star size={10} fill="currentColor" />
             {media.rating}
           </span>
         </div>
+
+        {/* Dismiss button for Continue Watching items */}
+        {onRemoveResume && (
+          <button
+            type="button"
+            className="card-remove-resume-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemoveResume();
+            }}
+            title={t.card.removeResume}
+            aria-label={t.card.removeResume}
+          >
+            <X size={13} />
+          </button>
+        )}
 
         {/* Hover Overlay Actions */}
         <div className="card-overlay-actions">
@@ -41,16 +62,15 @@ export default function MediaCard({ media, season = 1, episode = 1 }) {
               e.stopPropagation();
               startPlaying(media, season, episode);
             }}
-            title={t.card.playNow}
-            aria-label={t.card.playNow}
+            title={resumeLabel || t.card.playNow}
+            aria-label={resumeLabel || t.card.playNow}
           >
-            <Play size={22} fill="currentColor" style={{ marginInlineStart: 2 }} />
+            <Play size={20} fill="currentColor" style={{ marginInlineStart: 2 }} />
           </button>
 
           <button
             type="button"
-            className="btn-icon"
-            style={{ width: 36, height: 36 }}
+            className="btn-icon card-bookmark-btn"
             onClick={(e) => {
               e.stopPropagation();
               toggleWatchlist(media);
@@ -59,12 +79,18 @@ export default function MediaCard({ media, season = 1, episode = 1 }) {
             aria-label={inWatchlist ? t.card.remove : t.card.add}
           >
             <Bookmark
-              size={16}
-              fill={inWatchlist ? 'var(--accent-gold)' : 'none'}
-              color={inWatchlist ? 'var(--accent-gold)' : '#ffffff'}
+              size={15}
+              fill={inWatchlist ? 'currentColor' : 'none'}
             />
           </button>
         </div>
+
+        {/* Resume pill bar */}
+        {resumeLabel && (
+          <div className="card-resume-bar">
+            <span>{resumeLabel}</span>
+          </div>
+        )}
       </div>
 
       <div className="media-info">
@@ -73,7 +99,7 @@ export default function MediaCard({ media, season = 1, episode = 1 }) {
         </h4>
         <div className="media-subinfo">
           <span>{media.year}</span>
-          <span>{media.genres?.[0]}</span>
+          <span>{resumeLabel || media.genres?.[0]}</span>
         </div>
       </div>
     </div>
