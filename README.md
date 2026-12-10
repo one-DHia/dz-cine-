@@ -1,68 +1,16 @@
-# DZ CINE OMEGA
+# React + Vite
 
-**DZ CINE OMEGA** is a multilingual web platform for discovering and streaming **Movies, TV Series, and Anime**, featuring a dark Black & Gold UI, a Node.js/Express backend with Supabase caching and TMDB fallback, Netlify serverless functions, and an accompanying Telegram bot.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-## Features
+Currently, two official plugins are available:
 
-- **Unified Catalog**: Browse Movies, TV Series, and Anime from a single interface.
-- **Multilingual Experience**: Interface and metadata available in **5 languages** (French, English, Arabic, Spanish, and Portuguese).
-- **Dark & Gold UI**: Responsive dark theme with Cinema Mode for distraction-free viewing.
-- **Fast Search & Details**: Search titles with synopsis, ratings, release dates, and posters backed by Supabase and TMDB.
-- **Security Hardening**: Built-in CSP headers, CORS allowlist, input sanitization, and API rate limiting (`60 req/min` per IP).
-- **Telegram Bot**: Companion Telegraf bot (`bot.js`) for searching movies via TMDB directly from Telegram.
-- **Automated Translation Pipeline**: Includes `translator_robot.py` and a GitHub Actions workflow (`.github/workflows/robot.yml`) to keep multilingual metadata synced in Supabase.
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## Tech Stack
+## React Compiler
 
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript
-- **Backend**: Node.js, Express 5, Axios, Cheerio
-- **Serverless**: Netlify Functions (`netlify/functions/data.js`, `details.js`, `sources.js`)
-- **Database & Cache**: Supabase (PostgreSQL REST API) + TMDB API fallback
-- **Bot & Automation**: Telegraf, Puppeteer (`puppeteer-extra` + stealth plugin), Python (`translator_robot.py`)
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Project Structure
+## Expanding the Oxlint configuration
 
-```text
-dz-cine-/
-├── index.html                   # Single-page frontend (Black & Gold UI)
-├── server.js                    # Express API server with security headers, CORS & rate limiting
-├── bot.js                       # Telegram bot (Telegraf + TMDB search)
-├── database.sql                 # Supabase database schema
-├── translator_robot.py          # Automated multilingual metadata sync script
-├── netlify.toml                 # Netlify deployment configuration
-├── netlify/functions/           # Serverless endpoints (data, details, sources)
-└── .github/workflows/robot.yml  # Scheduled automation workflow
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- A [TMDB API key](https://www.themoviedb.org/settings/api)
-- *(Optional)* A Supabase project for cached translations and logging
-- *(Optional)* A Telegram Bot Token if running `bot.js`
-
-### Installation
-
-```bash
-git clone https://github.com/one-DHia/dz-cine-.git
-cd dz-cine-
-npm install
-```
-
-
-
-### Running Locally
-
-```bash
-# Start the Express web server
-npm start
-
-# Run the Telegram bot
-node bot.js
-```
-
-## License
-
-This project is licensed under the **ISC** License.
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
