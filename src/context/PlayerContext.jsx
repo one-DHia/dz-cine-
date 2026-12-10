@@ -6,6 +6,29 @@ const DEFAULT_SERVER_ID = import.meta.env.VITE_DEFAULT_STREAM_SERVER || 'server1
 const PlayerContext = createContext();
 
 export function PlayerProvider({ children }) {
+  // Theme state ('dark' | 'light')
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dzcine_theme');
+      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#f5f5f7' : '#000000');
+    try {
+      localStorage.setItem('dzcine_theme', theme);
+    } catch (e) {
+      console.error(e);
+    }
+  }, [theme]);
+
   // Language & RTL state (fr | en | ar)
   const [language, setLanguage] = useState(() => {
     try {
@@ -206,6 +229,9 @@ export function PlayerProvider({ children }) {
   return (
     <PlayerContext.Provider
       value={{
+        theme,
+        setTheme,
+        toggleTheme,
         language,
         setLanguage,
         isRTL,

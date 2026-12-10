@@ -1,6 +1,13 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  functions = "netlify/functions"
+
+# Dynamic Open Graph share banners for Telegram / WhatsApp / Instagram DM
+[[redirects]]
+  from = "/share/:type/:id"
+  to = "/.netlify/functions/share?type=:type&id=:id"
+  status = 200
 
 [[redirects]]
   from = "/*"

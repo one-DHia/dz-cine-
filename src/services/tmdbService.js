@@ -101,8 +101,8 @@ function normalizeTmdbItem(item, forcedType = null, lang = 'fr') {
       (lang === 'ar'
         ? 'لا يوجد ملخص متوفر حالياً.'
         : lang === 'en'
-        ? 'No overview available.'
-        : 'Synopsis non disponible.'),
+          ? 'No overview available.'
+          : 'Synopsis non disponible.'),
     poster: item.poster_path
       ? `${TMDB_IMAGE_BASE}w500${item.poster_path}`
       : 'https://placehold.co/500x750/1c1c1e/f5f5f7?text=dz.cine',
@@ -366,12 +366,12 @@ export const tmdbService = {
       const seasons =
         endpointType === 'tv' && Array.isArray(data.seasons)
           ? data.seasons
-              .filter((s) => s.season_number > 0)
-              .map((s) => ({
-                seasonNumber: s.season_number,
-                name: s.name,
-                episodeCount: s.episode_count,
-              }))
+            .filter((s) => s.season_number > 0)
+            .map((s) => ({
+              seasonNumber: s.season_number,
+              name: s.name,
+              episodeCount: s.episode_count,
+            }))
           : undefined;
 
       return {

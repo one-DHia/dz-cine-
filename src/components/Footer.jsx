@@ -10,11 +10,8 @@ export default function Footer() {
       <div className="site-footer-inner">
         <div className="footer-brand">
           <div className="footer-brand-row">
-            <span className="footer-logo-dot" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <rect x="2" y="4" width="20" height="16" rx="4.5" stroke="currentColor" strokeWidth="2.1" />
-                <path d="M10 9.2L15.4 12L10 14.8V9.2Z" fill="currentColor" />
-              </svg>
+            <span className="footer-logo-dot">
+              <img src="/logo.png" alt="dz.cine" className="brand-logo-img" />
             </span>
             <span className="footer-brand-name">
               dz<span className="brand-dot">.</span>cine

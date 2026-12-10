@@ -1,10 +1,12 @@
 import React, { useRef, useEffect } from 'react';
-import { Search, Heart, Globe, X } from 'lucide-react';
+import { Search, Heart, Globe, Sun, Moon, X } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { LANGUAGES } from '../i18n/translations';
 
 export default function Navbar() {
   const {
+    theme,
+    toggleTheme,
     language,
     setLanguage,
     t,
@@ -35,18 +37,15 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        {/* dz.cine Apple-style Brand Mark */}
+        {/* Official Unmodified dz.cine Logo */}
         <button
           type="button"
           className="brand-logo"
           onClick={() => setCurrentTab('landing')}
           aria-label="dz.cine"
         >
-          <span className="brand-symbol" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <rect x="2" y="4" width="20" height="16" rx="4.5" stroke="currentColor" strokeWidth="2.1" />
-              <path d="M10 9.2L15.4 12L10 14.8V9.2Z" fill="currentColor" />
-            </svg>
+          <span className="brand-symbol brand-symbol-img">
+            <img src="/logo.png" alt="dz.cine logo" className="brand-logo-img" />
           </span>
           <span className="brand-title">
             dz<span className="brand-dot">.</span>cine
@@ -94,7 +93,7 @@ export default function Navbar() {
           </button>
         </nav>
 
-        {/* Right Actions: Search + Language */}
+        {/* Right Actions: Search + Theme Toggle + Language */}
         <div className="nav-actions">
           <div className="search-bar">
             <Search size={14} className="search-icon" />
@@ -123,6 +122,16 @@ export default function Navbar() {
               <kbd className="search-kbd" aria-hidden="true">/</kbd>
             )}
           </div>
+
+          <button
+            type="button"
+            className="btn-icon theme-toggle-btn"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? t.nav.themeLight : t.nav.themeDark}
+            aria-label={theme === 'dark' ? t.nav.themeLight : t.nav.themeDark}
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
 
           <div className="lang-switcher" role="group" aria-label={t.nav.languageLabel}>
             <Globe size={13} className="lang-globe-icon" aria-hidden="true" />

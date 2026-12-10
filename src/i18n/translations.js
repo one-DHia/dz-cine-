@@ -16,6 +16,8 @@ export const TRANSLATIONS = {
       searchPlaceholder: 'Rechercher un film, série, animé...',
       clearSearch: 'Effacer la recherche',
       languageLabel: 'Changer de langue',
+      themeDark: 'Mode sombre',
+      themeLight: 'Mode clair',
     },
     mobileNav: {
       landing: 'Accueil',
@@ -137,8 +139,9 @@ export const TRANSLATIONS = {
     share: {
       title: 'Partager ce titre',
       subtitle: 'Partagez une carte stylisée sur Instagram, WhatsApp ou vos réseaux.',
-      downloadInsta: 'Télécharger Story Instagram (PNG)',
-      downloaded: 'Carte téléchargée !',
+      downloadInsta: 'Télécharger Story Instagram (9:16)',
+      downloadBanner: 'Télécharger Bannière Telegram / Post (16:9)',
+      downloaded: 'Image téléchargée !',
       copyLink: 'Copier le lien',
       copied: 'Lien copié !',
       nativeShare: 'Partager via l’appareil',
@@ -308,6 +311,8 @@ export const TRANSLATIONS = {
       searchPlaceholder: 'Search movies, series, anime...',
       clearSearch: 'Clear search',
       languageLabel: 'Switch language',
+      themeDark: 'Dark mode',
+      themeLight: 'Light mode',
     },
     mobileNav: {
       landing: 'Home',
@@ -429,8 +434,9 @@ export const TRANSLATIONS = {
     share: {
       title: 'Share this title',
       subtitle: 'Share a styled card to Instagram Stories, WhatsApp, or any platform.',
-      downloadInsta: 'Download Instagram Story (PNG)',
-      downloaded: 'Story card saved!',
+      downloadInsta: 'Download Instagram Story (9:16)',
+      downloadBanner: 'Download Telegram / Post Banner (16:9)',
+      downloaded: 'Image saved!',
       copyLink: 'Copy link',
       copied: 'Link copied!',
       nativeShare: 'Share via device',
@@ -600,6 +606,8 @@ export const TRANSLATIONS = {
       searchPlaceholder: 'ابحث عن فيلم، مسلسل، أنمي...',
       clearSearch: 'مسح البحث',
       languageLabel: 'تغيير اللغة',
+      themeDark: 'الوضع الداكن',
+      themeLight: 'الوضع الفاتح',
     },
     mobileNav: {
       landing: 'الرئيسية',
@@ -721,8 +729,9 @@ export const TRANSLATIONS = {
     share: {
       title: 'مشاركة هذا العمل',
       subtitle: 'شارك بطاقة أنيقة على ستوري إنستغرام أو واتساب أو أي تطبيق آخر.',
-      downloadInsta: 'تحميل بطاقة ستوري إنستغرام (PNG)',
-      downloaded: 'تم تحميل البطاقة!',
+      downloadInsta: 'تحميل ستوري إنستغرام (9:16)',
+      downloadBanner: 'تحميل بانر تيليغرام / منشور (16:9)',
+      downloaded: 'تم تحميل الصورة!',
       copyLink: 'نسخ الرابط',
       copied: 'تم نسخ الرابط!',
       nativeShare: 'مشاركة عبر الجهاز',

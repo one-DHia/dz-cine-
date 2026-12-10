@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Send,
   Instagram,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 
@@ -16,7 +17,35 @@ function buildShareUrl(media) {
   const origin = window.location.origin;
   const type = media.type === 'movie' ? 'movie' : 'tv';
   const id = media.tmdbId || media.id;
-  return `${origin}/?watch=${type}-${id}`;
+  return `${origin}/share/${type}/${id}`;
+}
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function triggerDownload(canvas, filename) {
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
 }
 
 async function exportInstagramStoryPng(media, storyTag) {
@@ -26,7 +55,6 @@ async function exportInstagramStoryPng(media, storyTag) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Deep Apple TV+ dark gradient background
   const bgGrad = ctx.createLinearGradient(0, 0, 0, 1920);
   bgGrad.addColorStop(0, '#0a0d14');
   bgGrad.addColorStop(0.5, '#050507');
@@ -34,69 +62,58 @@ async function exportInstagramStoryPng(media, storyTag) {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1080, 1920);
 
-  // Subtle ambient blue glow behind poster
   const radial = ctx.createRadialGradient(540, 740, 80, 540, 740, 620);
   radial.addColorStop(0, 'rgba(10, 132, 255, 0.28)');
   radial.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = radial;
   ctx.fillRect(0, 0, 1080, 1920);
 
-  // Top brand pill
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 44px Inter, -apple-system, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('dz.cine', 540, 155);
+  const [posterImg, logoImg] = await Promise.all([
+    loadImage(media.poster),
+    loadImage('/logo.png'),
+  ]);
 
-  // Try loading poster image with CORS
-  const loadImg = (src) =>
-    new Promise((resolve) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = src;
-    });
+  // Official unmodified logo badge at top
+  if (logoImg) {
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, 412, 92, 64, 64, 16);
+    ctx.fill();
+    ctx.drawImage(logoImg, 418, 98, 52, 52);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 44px Inter, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('dz.cine', 494, 139);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 44px Inter, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('dz.cine', 540, 142);
+  }
 
-  const posterImg = media.poster ? await loadImg(media.poster) : null;
-
-  // Draw rounded poster card
+  // Poster
   const pw = 660;
   const ph = 990;
   const px = (1080 - pw) / 2;
-  const py = 230;
-  const r = 34;
-
+  const py = 220;
   ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(px + r, py);
-  ctx.arcTo(px + pw, py, px + pw, py + ph, r);
-  ctx.arcTo(px + pw, py + ph, px, py + ph, r);
-  ctx.arcTo(px, py + ph, px, py, r);
-  ctx.arcTo(px, py, px + pw, py, r);
-  ctx.closePath();
+  drawRoundedRect(ctx, px, py, pw, ph, 34);
   ctx.clip();
-
   if (posterImg) {
     ctx.drawImage(posterImg, px, py, pw, ph);
   } else {
-    const fallbackGrad = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    fallbackGrad.addColorStop(0, '#1c1c20');
-    fallbackGrad.addColorStop(1, '#0d0d10');
-    ctx.fillStyle = fallbackGrad;
+    ctx.fillStyle = '#1c1c20';
     ctx.fillRect(px, py, pw, ph);
   }
   ctx.restore();
 
-  // Crisp hairline border around poster
   ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect?.(px, py, pw, ph, r);
+  drawRoundedRect(ctx, px, py, pw, ph, 34);
   ctx.stroke();
 
-  // Title (wrapped cleanly)
+  // Title
   ctx.fillStyle = '#f5f5f7';
-  ctx.font = '700 62px Inter, -apple-system, sans-serif';
+  ctx.font = '700 60px Inter, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   const words = String(media.title || '').split(' ');
   const lines = [];
@@ -112,14 +129,12 @@ async function exportInstagramStoryPng(media, storyTag) {
   }
   if (current) lines.push(current);
 
-  const visibleLines = lines.slice(0, 2);
-  let ty = 1350;
-  visibleLines.forEach((line) => {
+  let ty = 1345;
+  lines.slice(0, 2).forEach((line) => {
     ctx.fillText(line, 540, ty);
-    ty += 76;
+    ty += 74;
   });
 
-  // Meta line: Year • Rating • Genres
   const metaParts = [
     media.year,
     media.rating ? `★ ${media.rating}/10` : null,
@@ -127,42 +142,142 @@ async function exportInstagramStoryPng(media, storyTag) {
   ].filter(Boolean);
   ctx.fillStyle = '#a1a1a6';
   ctx.font = '500 34px Inter, -apple-system, sans-serif';
-  ctx.fillText(metaParts.join('   •   '), 540, ty + 24);
+  ctx.fillText(metaParts.join('   •   '), 540, ty + 20);
 
   // Bottom CTA pill
-  const pillW = 540;
-  const pillH = 92;
-  const pillX = (1080 - pillW) / 2;
-  const pillY = 1660;
   ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.roundRect?.(pillX, pillY, pillW, pillH, 46);
+  drawRoundedRect(ctx, 270, 1660, 540, 92, 46);
   ctx.fill();
-
   ctx.fillStyle = '#000000';
   ctx.font = '700 30px Inter, -apple-system, sans-serif';
-  ctx.fillText(storyTag, 540, pillY + 56);
+  ctx.fillText(storyTag, 540, 1716);
 
-  // Trigger download
-  const link = document.createElement('a');
   const slug = String(media.title || 'dz-cine')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
-  link.download = `dz-cine-${slug || 'story'}.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+  triggerDownload(canvas, `dz-cine-story-${slug || 'media'}.png`);
+}
+
+async function exportWideBannerPng(media, storyTag) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 630;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const [backdropImg, posterImg, logoImg] = await Promise.all([
+    loadImage(media.backdrop || media.poster),
+    loadImage(media.poster),
+    loadImage('/logo.png'),
+  ]);
+
+  // Background backdrop
+  ctx.fillStyle = '#070709';
+  ctx.fillRect(0, 0, 1200, 630);
+  if (backdropImg) {
+    ctx.drawImage(backdropImg, 0, 0, 1200, 630);
+  }
+
+  // Cinematic dark scrim
+  const scrim = ctx.createLinearGradient(0, 0, 1200, 0);
+  scrim.addColorStop(0, 'rgba(0,0,0,0.95)');
+  scrim.addColorStop(0.58, 'rgba(0,0,0,0.78)');
+  scrim.addColorStop(1, 'rgba(0,0,0,0.35)');
+  ctx.fillStyle = scrim;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // Top-left official dz.cine logo
+  if (logoImg) {
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, 56, 48, 48, 48, 12);
+    ctx.fill();
+    ctx.drawImage(logoImg, 60, 52, 40, 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 32px Inter, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('dz.cine', 118, 84);
+  }
+
+  // Right poster card
+  const pw = 290;
+  const ph = 435;
+  const px = 845;
+  const py = 98;
+  ctx.save();
+  drawRoundedRect(ctx, px, py, pw, ph, 20);
+  ctx.clip();
+  if (posterImg) {
+    ctx.drawImage(posterImg, px, py, pw, ph);
+  } else {
+    ctx.fillStyle = '#1c1c20';
+    ctx.fillRect(px, py, pw, ph);
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, px, py, pw, ph, 20);
+  ctx.stroke();
+
+  // Left title & metadata
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 54px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'left';
+  const words = String(media.title || '').split(' ');
+  const lines = [];
+  let current = '';
+  for (const w of words) {
+    const test = current ? `${current} ${w}` : w;
+    if (ctx.measureText(test).width > 720 && current) {
+      lines.push(current);
+      current = w;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+
+  let ty = 240;
+  lines.slice(0, 2).forEach((line) => {
+    ctx.fillText(line, 56, ty);
+    ty += 66;
+  });
+
+  const metaParts = [
+    media.year,
+    media.rating ? `★ ${media.rating}/10` : null,
+    media.genres?.slice(0, 2).join(' · '),
+  ].filter(Boolean);
+  ctx.fillStyle = '#a1a1a6';
+  ctx.font = '500 24px Inter, -apple-system, sans-serif';
+  ctx.fillText(metaParts.join('  •  '), 56, ty + 16);
+
+  // Bottom-left white pill CTA
+  ctx.fillStyle = '#ffffff';
+  drawRoundedRect(ctx, 56, 492, 340, 62, 31);
+  ctx.fill();
+  ctx.fillStyle = '#000000';
+  ctx.font = '700 20px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(storyTag, 226, 530);
+
+  const slug = String(media.title || 'dz-cine')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  triggerDownload(canvas, `dz-cine-banner-${slug || 'media'}.png`);
 }
 
 export default function ShareModal() {
   const { shareMedia, closeShare, t } = usePlayer();
   const [copied, setCopied] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  const [downloadedType, setDownloadedType] = useState(null);
 
   useEffect(() => {
     if (!shareMedia) return;
     setCopied(false);
-    setDownloaded(false);
+    setDownloadedType(null);
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') closeShare();
@@ -189,8 +304,14 @@ export default function ShareModal() {
 
   const handleDownloadStory = async () => {
     await exportInstagramStoryPng(shareMedia, t.share.storyTag);
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 2500);
+    setDownloadedType('story');
+    setTimeout(() => setDownloadedType(null), 2500);
+  };
+
+  const handleDownloadBanner = async () => {
+    await exportWideBannerPng(shareMedia, t.share.storyTag);
+    setDownloadedType('banner');
+    setTimeout(() => setDownloadedType(null), 2500);
   };
 
   const handleNativeShare = async () => {
@@ -225,7 +346,7 @@ export default function ShareModal() {
         </button>
 
         <div className="share-modal-body">
-          {/* Left: Instagram Story Visual Card Preview */}
+          {/* Left: Story Preview with Official Unmodified Logo */}
           <div className="share-story-preview">
             <img
               src={shareMedia.backdrop || shareMedia.poster}
@@ -237,7 +358,12 @@ export default function ShareModal() {
 
             <div className="share-story-content">
               <div className="share-story-brand">
-                dz<span className="brand-dot">.</span>cine
+                <span className="share-story-logo-box">
+                  <img src="/logo.png" alt="dz.cine" />
+                </span>
+                <span>
+                  dz<span className="brand-dot">.</span>cine
+                </span>
               </div>
 
               <div className="share-story-poster">
@@ -269,15 +395,30 @@ export default function ShareModal() {
             <h2 className="share-heading">{t.share.title}</h2>
             <p className="share-sub">{t.share.subtitle}</p>
 
-            {/* Primary Instagram Story Download */}
+            {/* Download Instagram 9:16 Story */}
             <button
               type="button"
               className="btn-primary share-insta-btn"
               onClick={handleDownloadStory}
             >
-              {downloaded ? <Check size={17} /> : <Instagram size={17} />}
-              <span>{downloaded ? t.share.downloaded : t.share.downloadInsta}</span>
-              {!downloaded && <Download size={15} />}
+              {downloadedType === 'story' ? <Check size={17} /> : <Instagram size={17} />}
+              <span>
+                {downloadedType === 'story' ? t.share.downloaded : t.share.downloadInsta}
+              </span>
+              {downloadedType !== 'story' && <Download size={15} />}
+            </button>
+
+            {/* Download 16:9 Telegram / Post Banner */}
+            <button
+              type="button"
+              className="btn-secondary share-banner-btn"
+              onClick={handleDownloadBanner}
+            >
+              {downloadedType === 'banner' ? <Check size={16} /> : <ImageIcon size={16} />}
+              <span>
+                {downloadedType === 'banner' ? t.share.downloaded : t.share.downloadBanner}
+              </span>
+              {downloadedType !== 'banner' && <Download size={15} />}
             </button>
 
             {/* Social Apps Grid */}
@@ -323,7 +464,7 @@ export default function ShareModal() {
               </a>
             </div>
 
-            {/* Copy Direct Link */}
+            {/* Copy Direct Rich-Preview Link */}
             <div className="share-link-box">
               <input
                 type="text"
