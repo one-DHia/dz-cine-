@@ -175,11 +175,15 @@ async function exportInstagramStoryPng(media, storyTag) {
 
   // Bottom CTA pill
   ctx.fillStyle = '#ffffff';
-  drawRoundedRect(ctx, 270, 1660, 540, 92, 46);
+  drawRoundedRect(ctx, 270, 1640, 540, 92, 46);
   ctx.fill();
   ctx.fillStyle = '#000000';
   ctx.font = '700 30px Inter, -apple-system, sans-serif';
-  ctx.fillText(storyTag, 540, 1716);
+  ctx.fillText(storyTag, 540, 1696);
+
+  ctx.fillStyle = '#8e8e93';
+  ctx.font = '500 28px Inter, -apple-system, sans-serif';
+  ctx.fillText('Made by dhia.nb', 540, 1805);
 
   const slug = String(media.title || 'dz-cine')
     .toLowerCase()
@@ -284,12 +288,17 @@ async function exportWideBannerPng(media, storyTag) {
 
   // Bottom-left white pill CTA
   ctx.fillStyle = '#ffffff';
-  drawRoundedRect(ctx, 56, 492, 340, 62, 31);
+  drawRoundedRect(ctx, 56, 476, 340, 62, 31);
   ctx.fill();
   ctx.fillStyle = '#000000';
   ctx.font = '700 20px Inter, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(storyTag, 226, 530);
+  ctx.fillText(storyTag, 226, 514);
+
+  ctx.fillStyle = '#8e8e93';
+  ctx.font = '500 20px Inter, -apple-system, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Made by dhia.nb', 56, 582);
 
   const slug = String(media.title || 'dz-cine')
     .toLowerCase()
