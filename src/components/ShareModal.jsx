@@ -8,10 +8,19 @@ import {
   Star,
   MessageCircle,
   Send,
-  Instagram,
   Image as ImageIcon,
 } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
+
+function InstagramSvg({ size = 17 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+    </svg>
+  );
+}
 
 function buildShareUrl(media) {
   const origin = window.location.origin;
@@ -401,7 +410,7 @@ export default function ShareModal() {
               className="btn-primary share-insta-btn"
               onClick={handleDownloadStory}
             >
-              {downloadedType === 'story' ? <Check size={17} /> : <Instagram size={17} />}
+              {downloadedType === 'story' ? <Check size={17} /> : <InstagramSvg size={17} />}
               <span>
                 {downloadedType === 'story' ? t.share.downloaded : t.share.downloadInsta}
               </span>
