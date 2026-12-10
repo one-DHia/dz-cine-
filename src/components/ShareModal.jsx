@@ -29,14 +29,34 @@ function buildShareUrl(media) {
   return `${origin}/share/${type}/${id}`;
 }
 
+function toCorsSafeUrl(src) {
+  if (!src) return null;
+  if (src.startsWith('https://image.tmdb.org/t/p/')) {
+    return `/.netlify/functions/img?url=${encodeURIComponent(src)}`;
+  }
+  return src;
+}
+
 function loadImage(src) {
   return new Promise((resolve) => {
     if (!src) return resolve(null);
+    const proxied = toCorsSafeUrl(src);
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
+    img.onerror = () => {
+      // Fallback to direct URL if local dev (no netlify functions)
+      if (proxied !== src) {
+        const direct = new Image();
+        direct.crossOrigin = 'anonymous';
+        direct.onload = () => resolve(direct);
+        direct.onerror = () => resolve(null);
+        direct.src = `${src}${src.includes('?') ? '&' : '?'}cb=1`;
+      } else {
+        resolve(null);
+      }
+    };
+    img.src = proxied;
   });
 }
 
