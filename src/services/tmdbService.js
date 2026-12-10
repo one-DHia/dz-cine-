@@ -1,5 +1,6 @@
 import { CATALOG } from '../data/catalogData';
 
+const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE || 'https://image.tmdb.org/t/p/';
 const DEFAULT_TMDB_LANGUAGE = import.meta.env.VITE_TMDB_LANGUAGE || 'fr-FR';
 
@@ -27,6 +28,27 @@ const TMDB_GENRE_MAPS = {
   },
 };
 
+const GENRE_ID_BY_FILTER = {
+  movie: {
+    action: 28,
+    scifi: 878,
+    drama: 18,
+    thriller: 53,
+    animation: 16,
+    comedy: 35,
+    horror: 27,
+  },
+  tv: {
+    action: 10759,
+    scifi: 10765,
+    drama: 18,
+    thriller: 9648,
+    animation: 16,
+    comedy: 35,
+    horror: 9648,
+  },
+};
+
 const LANG_TO_TMDB = {
   fr: 'fr-FR',
   en: 'en-US',
@@ -43,16 +65,235 @@ function mapTmdbGenres(genreIds = [], mediaType, lang = 'fr') {
   return mapped.length > 0 ? mapped : [lang === 'ar' ? 'دراما' : lang === 'en' ? 'Drama' : 'Drame'];
 }
 
+function normalizeTmdbItem(item, forcedType = null, lang = 'fr') {
+  const rawType = forcedType || item.media_type || (item.first_air_date ? 'tv' : 'movie');
+  const isAnime =
+    rawType === 'anime' ||
+    (rawType === 'tv' && item.genre_ids?.includes(16) && item.original_language === 'ja');
+  const finalType = isAnime ? 'anime' : rawType === 'tv' ? 'tv' : 'movie';
+
+  const dateStr = item.release_date || item.first_air_date || '';
+  const year = dateStr ? Number(dateStr.slice(0, 4)) : 2024;
+
+  return {
+    id: `tmdb-${finalType}-${item.id}`,
+    tmdbId: item.id,
+    title: item.title || item.name || 'Sans titre',
+    originalTitle: item.original_title || item.original_name || '',
+    type: finalType,
+    year: Number.isNaN(year) ? 2024 : year,
+    rating: item.vote_average ? Number(item.vote_average.toFixed(1)) : 7.5,
+    genres: item.genres
+      ? item.genres.map((g) => g.name)
+      : mapTmdbGenres(item.genre_ids, rawType === 'tv' ? 'tv' : 'movie', lang),
+    overview:
+      item.overview ||
+      (lang === 'ar'
+        ? 'لا يوجد ملخص متوفر حالياً.'
+        : lang === 'en'
+        ? 'No overview available.'
+        : 'Synopsis non disponible.'),
+    poster: item.poster_path
+      ? `${TMDB_IMAGE_BASE}w500${item.poster_path}`
+      : 'https://placehold.co/500x750/12151b/ff4d2e?text=CINESTHETE',
+    backdrop: item.backdrop_path ? `${TMDB_IMAGE_BASE}original${item.backdrop_path}` : '',
+    isAuteur: (item.vote_average || 0) >= 8.0,
+  };
+}
+
+async function tmdbFetch(path, params = {}, lang = 'fr') {
+  const apiKey = tmdbService.getApiKey();
+  if (!apiKey) return null;
+
+  const tmdbLang = LANG_TO_TMDB[lang] || DEFAULT_TMDB_LANGUAGE;
+  const searchParams = new URLSearchParams({
+    api_key: apiKey,
+    language: tmdbLang,
+    ...params,
+  });
+
+  const res = await fetch(`${TMDB_BASE}${path}?${searchParams.toString()}`);
+  if (!res.ok) throw new Error(`TMDB HTTP ${res.status}`);
+  return res.json();
+}
+
 export const tmdbService = {
   getApiKey: () => {
     return (import.meta.env.VITE_TMDB_API_KEY || '').trim();
   },
 
-  searchMedia: async (query, lang = 'fr') => {
-    const apiKey = tmdbService.getApiKey();
-    const tmdbLang = LANG_TO_TMDB[lang] || DEFAULT_TMDB_LANGUAGE;
+  hasApiKey: () => Boolean(tmdbService.getApiKey()),
 
-    if (!apiKey || !query.trim()) {
+  // Charge toutes les sections de la page d'accueil (À l'Affiche)
+  getHomeCatalog: async (lang = 'fr') => {
+    if (!tmdbService.hasApiKey()) return null;
+
+    try {
+      const [trendingMoviesRes, popularSeriesRes, animeRes, topRatedRes] = await Promise.all([
+        tmdbFetch('/trending/movie/week', { page: 1 }, lang),
+        tmdbFetch('/trending/tv/week', { page: 1 }, lang),
+        tmdbFetch(
+          '/discover/tv',
+          { with_genres: '16', with_original_language: 'ja', sort_by: 'popularity.desc', page: 1 },
+          lang
+        ),
+        tmdbFetch('/movie/top_rated', { page: 1 }, lang),
+      ]);
+
+      const trendingMovies = (trendingMoviesRes?.results || [])
+        .filter((i) => i.poster_path)
+        .map((i) => normalizeTmdbItem(i, 'movie', lang));
+
+      const seriesItems = (popularSeriesRes?.results || [])
+        .filter((i) => i.poster_path)
+        .map((i) => normalizeTmdbItem(i, 'tv', lang));
+
+      const animeItems = (animeRes?.results || [])
+        .filter((i) => i.poster_path)
+        .map((i) => normalizeTmdbItem(i, 'anime', lang));
+
+      const auteurItems = (topRatedRes?.results || [])
+        .filter((i) => i.poster_path)
+        .map((i) => normalizeTmdbItem(i, 'movie', lang));
+
+      const featured = trendingMovies.find((m) => m.backdrop) || trendingMovies[0] || null;
+
+      return {
+        featured,
+        trendingMovies,
+        seriesItems,
+        animeItems,
+        auteurItems,
+      };
+    } catch (e) {
+      console.warn('TMDB home catalog fallback:', e);
+      return null;
+    }
+  },
+
+  // Explore / Discover paginé par catégorie et genre
+  discoverMedia: async ({ category = 'all', genre = 'all', page = 1, lang = 'fr' }) => {
+    if (!tmdbService.hasApiKey()) return null;
+
+    try {
+      const sortBy = genre === 'auteur' ? 'vote_average.desc' : 'popularity.desc';
+      const voteMin = genre === 'auteur' ? { 'vote_count.gte': '500' } : {};
+
+      if (category === 'anime' || genre === 'anime') {
+        const data = await tmdbFetch(
+          '/discover/tv',
+          {
+            with_genres: '16',
+            with_original_language: 'ja',
+            sort_by: sortBy,
+            page,
+            ...voteMin,
+          },
+          lang
+        );
+        return {
+          items: (data?.results || [])
+            .filter((i) => i.poster_path)
+            .map((i) => normalizeTmdbItem(i, 'anime', lang)),
+          totalPages: Math.min(data?.total_pages || 1, 50),
+        };
+      }
+
+      if (category === 'movie') {
+        const genreId = GENRE_ID_BY_FILTER.movie[genre];
+        const data = await tmdbFetch(
+          '/discover/movie',
+          {
+            sort_by: sortBy,
+            page,
+            ...(genreId ? { with_genres: String(genreId) } : {}),
+            ...voteMin,
+          },
+          lang
+        );
+        return {
+          items: (data?.results || [])
+            .filter((i) => i.poster_path)
+            .map((i) => normalizeTmdbItem(i, 'movie', lang)),
+          totalPages: Math.min(data?.total_pages || 1, 50),
+        };
+      }
+
+      if (category === 'tv') {
+        const genreId = GENRE_ID_BY_FILTER.tv[genre];
+        const data = await tmdbFetch(
+          '/discover/tv',
+          {
+            sort_by: sortBy,
+            page,
+            ...(genreId ? { with_genres: String(genreId) } : {}),
+            ...voteMin,
+          },
+          lang
+        );
+        return {
+          items: (data?.results || [])
+            .filter((i) => i.poster_path)
+            .map((i) => normalizeTmdbItem(i, 'tv', lang)),
+          totalPages: Math.min(data?.total_pages || 1, 50),
+        };
+      }
+
+      // category === 'all': combine movies + series for the requested page
+      const movieGenreId = GENRE_ID_BY_FILTER.movie[genre];
+      const tvGenreId = GENRE_ID_BY_FILTER.tv[genre];
+
+      const [moviesData, tvData] = await Promise.all([
+        tmdbFetch(
+          '/discover/movie',
+          {
+            sort_by: sortBy,
+            page,
+            ...(movieGenreId ? { with_genres: String(movieGenreId) } : {}),
+            ...voteMin,
+          },
+          lang
+        ),
+        tmdbFetch(
+          '/discover/tv',
+          {
+            sort_by: sortBy,
+            page,
+            ...(tvGenreId ? { with_genres: String(tvGenreId) } : {}),
+            ...voteMin,
+          },
+          lang
+        ),
+      ]);
+
+      const movies = (moviesData?.results || [])
+        .filter((i) => i.poster_path)
+        .map((i) => normalizeTmdbItem(i, 'movie', lang));
+      const tv = (tvData?.results || [])
+        .filter((i) => i.poster_path)
+        .map((i) => normalizeTmdbItem(i, 'tv', lang));
+
+      // Interleave movies and series cleanly
+      const combined = [];
+      const maxLen = Math.max(movies.length, tv.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (movies[i]) combined.push(movies[i]);
+        if (tv[i]) combined.push(tv[i]);
+      }
+
+      return {
+        items: combined,
+        totalPages: Math.min(Math.max(moviesData?.total_pages || 1, tvData?.total_pages || 1), 50),
+      };
+    } catch (e) {
+      console.warn('TMDB discover fallback:', e);
+      return null;
+    }
+  },
+
+  // Recherche de films/séries/animés
+  searchMedia: async (query, lang = 'fr') => {
+    if (!tmdbService.hasApiKey() || !query.trim()) {
       const q = query.toLowerCase();
       return CATALOG.filter(
         (m) =>
@@ -64,40 +305,89 @@ export const tmdbService = {
     }
 
     try {
-      const res = await fetch(
-        `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&language=${tmdbLang}&query=${encodeURIComponent(
-          query
-        )}&page=1&include_adult=false`
+      const data = await tmdbFetch(
+        '/search/multi',
+        { query: query.trim(), page: 1, include_adult: 'false' },
+        lang
       );
-      if (!res.ok) throw new Error('TMDB API error');
-      const data = await res.json();
 
-      return data.results
+      return (data?.results || [])
         .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
-        .map((item) => ({
-          id: `tmdb-${item.id}`,
-          tmdbId: item.id,
-          title: item.title || item.name,
-          originalTitle: item.original_title || item.original_name,
-          type: item.media_type === 'tv' ? (item.genre_ids?.includes(16) ? 'anime' : 'tv') : 'movie',
-          year: new Date(item.release_date || item.first_air_date || '2023').getFullYear(),
-          rating: Number(item.vote_average?.toFixed(1)) || 7.5,
-          genres: mapTmdbGenres(item.genre_ids, item.media_type, lang),
-          overview:
-            item.overview ||
-            (lang === 'ar'
-              ? 'لا يوجد ملخص متوفر حالياً.'
-              : lang === 'en'
-              ? 'No overview available.'
-              : 'Synopsis non disponible.'),
-          poster: item.poster_path
-            ? `${TMDB_IMAGE_BASE}w500${item.poster_path}`
-            : 'https://placehold.co/500x750/12151b/ff4d2e?text=CINESTHETE',
-          backdrop: item.backdrop_path ? `${TMDB_IMAGE_BASE}original${item.backdrop_path}` : '',
-        }));
+        .map((item) => normalizeTmdbItem(item, null, lang));
     } catch (e) {
       console.warn('TMDB search fallback to local catalog:', e);
       return CATALOG.filter((m) => m.title.toLowerCase().includes(query.toLowerCase()));
+    }
+  },
+
+  // Détails complets (durée, réalisateur, cast, saisons) pour la modale
+  getMediaDetails: async (tmdbId, type = 'movie', lang = 'fr') => {
+    if (!tmdbService.hasApiKey() || !tmdbId) return null;
+
+    const endpointType = type === 'movie' ? 'movie' : 'tv';
+    try {
+      const data = await tmdbFetch(
+        `/${endpointType}/${tmdbId}`,
+        { append_to_response: 'credits' },
+        lang
+      );
+      if (!data) return null;
+
+      const directorObj =
+        endpointType === 'movie'
+          ? data.credits?.crew?.find((c) => c.job === 'Director')
+          : data.created_by?.[0];
+
+      const cast = (data.credits?.cast || []).slice(0, 5).map((c) => c.name);
+      const runtimeMins =
+        endpointType === 'movie' ? data.runtime : data.episode_run_time?.[0];
+      const duration = runtimeMins
+        ? runtimeMins >= 60
+          ? `${Math.floor(runtimeMins / 60)}h ${runtimeMins % 60}m`
+          : `${runtimeMins} min`
+        : null;
+
+      const seasons =
+        endpointType === 'tv' && Array.isArray(data.seasons)
+          ? data.seasons
+              .filter((s) => s.season_number > 0)
+              .map((s) => ({
+                seasonNumber: s.season_number,
+                name: s.name,
+                episodeCount: s.episode_count,
+              }))
+          : undefined;
+
+      return {
+        overview: data.overview || undefined,
+        duration: duration || undefined,
+        director: directorObj?.name || undefined,
+        cast: cast.length > 0 ? cast : undefined,
+        genres: data.genres?.length ? data.genres.map((g) => g.name) : undefined,
+        seasons,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  // Épisodes réels d'une saison depuis TMDB
+  getSeasonEpisodes: async (tmdbId, seasonNumber = 1, lang = 'fr') => {
+    if (!tmdbService.hasApiKey() || !tmdbId) return null;
+
+    try {
+      const data = await tmdbFetch(`/tv/${tmdbId}/season/${seasonNumber}`, {}, lang);
+      if (!data?.episodes) return null;
+
+      return data.episodes.map((ep) => ({
+        episodeNumber: ep.episode_number,
+        title: ep.name || `Episode ${ep.episode_number}`,
+        duration: ep.runtime ? `${ep.runtime} min` : '42 min',
+        still: ep.still_path ? `${TMDB_IMAGE_BASE}w500${ep.still_path}` : '',
+        overview: ep.overview || '',
+      }));
+    } catch {
+      return null;
     }
   },
 
@@ -112,7 +402,7 @@ export const tmdbService = {
     for (const l of languages) {
       try {
         const res = await fetch(
-          `https://api.themoviedb.org/3/${endpointType}/${tmdbId}/videos?api_key=${apiKey}&language=${l}`
+          `${TMDB_BASE}/${endpointType}/${tmdbId}/videos?api_key=${apiKey}&language=${l}`
         );
         if (!res.ok) continue;
         const data = await res.json();

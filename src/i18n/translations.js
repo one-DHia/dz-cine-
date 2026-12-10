@@ -145,6 +145,8 @@ export const TRANSLATIONS = {
     explore: {
       emptyTitle: 'Aucun résultat trouvé',
       emptyText: 'Essayez avec d’autres mots-clés ou réinitialisez les filtres pour découvrir de nouvelles œuvres.',
+      loadMore: 'Charger plus de titres',
+      loadingMore: 'Chargement…',
     },
     carousel: {
       prev: 'Défiler vers la gauche',
@@ -366,6 +368,8 @@ export const TRANSLATIONS = {
     explore: {
       emptyTitle: 'No results found',
       emptyText: 'Try different keywords or reset your filters to discover more titles.',
+      loadMore: 'Load more titles',
+      loadingMore: 'Loading…',
     },
     carousel: {
       prev: 'Scroll left',
@@ -587,6 +591,8 @@ export const TRANSLATIONS = {
     explore: {
       emptyTitle: 'لم يتم العثور على نتائج',
       emptyText: 'جرّب كلمات بحث أخرى أو أعد ضبط التصنيفات لاكتشاف أعمال جديدة.',
+      loadMore: 'عرض المزيد من الأعمال',
+      loadingMore: 'جارٍ التحميل…',
     },
     carousel: {
       prev: 'التمرير لليمين',

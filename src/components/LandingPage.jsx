@@ -13,13 +13,16 @@ import {
 import { usePlayer } from '../context/PlayerContext';
 import { CATALOG, FEATURED_MEDIA } from '../data/catalogData';
 
-export default function LandingPage() {
+export default function LandingPage({ featured = FEATURED_MEDIA, showcaseItems = CATALOG }) {
   const { setCurrentTab, openModal, startPlaying, isRTL, t } = usePlayer();
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
 
+  const sourceList = showcaseItems?.length >= 3 ? showcaseItems : CATALOG;
+  const heroMedia = featured || FEATURED_MEDIA;
+
   // Showcase posters for the fanned hero visual & preview strip
-  const heroPosters = [CATALOG[0], CATALOG[1], CATALOG[3]].filter(Boolean);
-  const previewItems = CATALOG.slice(0, 6);
+  const heroPosters = [sourceList[0], sourceList[1], sourceList[2]].filter(Boolean);
+  const previewItems = sourceList.slice(0, 6);
 
   const features = [
     {
@@ -48,7 +51,7 @@ export default function LandingPage() {
       <section className="landing-hero">
         <div className="landing-hero-bg">
           <img
-            src={FEATURED_MEDIA.backdrop}
+            src={heroMedia.backdrop || FEATURED_MEDIA.backdrop}
             alt=""
             aria-hidden="true"
             className="landing-hero-bg-img"

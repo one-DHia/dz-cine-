@@ -1,14 +1,73 @@
 import React, { useState, useEffect } from 'react';
 import { X, Play, Bookmark, Star } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
+import { tmdbService } from '../services/tmdbService';
 
 export default function MediaModal() {
-  const { activeModalMedia, closeModal, startPlaying, toggleWatchlist, isInWatchlist, t } = usePlayer();
+  const { activeModalMedia, closeModal, startPlaying, toggleWatchlist, isInWatchlist, language, t } = usePlayer();
   const [selectedSeason, setSelectedSeason] = useState(1);
+  const [enrichedMedia, setEnrichedMedia] = useState(null);
+  const [liveEpisodes, setLiveEpisodes] = useState(null);
 
+  // Reset state & fetch full TMDB details when modal media opens
   useEffect(() => {
     setSelectedSeason(1);
-  }, [activeModalMedia]);
+    setLiveEpisodes(null);
+
+    if (!activeModalMedia) {
+      setEnrichedMedia(null);
+      return;
+    }
+
+    setEnrichedMedia(activeModalMedia);
+
+    let active = true;
+    if (tmdbService.hasApiKey() && activeModalMedia.tmdbId) {
+      tmdbService
+        .getMediaDetails(activeModalMedia.tmdbId, activeModalMedia.type, language)
+        .then((details) => {
+          if (!active || !details) return;
+          setEnrichedMedia((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  overview: details.overview || prev.overview,
+                  duration: details.duration || prev.duration,
+                  director: details.director || prev.director,
+                  cast: details.cast || prev.cast,
+                  genres: details.genres || prev.genres,
+                  seasons: details.seasons?.length ? details.seasons : prev.seasons,
+                }
+              : prev
+          );
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [activeModalMedia, language]);
+
+  // Fetch real season episodes from TMDB when season changes
+  useEffect(() => {
+    if (!activeModalMedia) return;
+    const isSeries = activeModalMedia.type === 'tv' || activeModalMedia.type === 'anime';
+    if (!isSeries || !tmdbService.hasApiKey() || !activeModalMedia.tmdbId) {
+      setLiveEpisodes(null);
+      return;
+    }
+
+    let active = true;
+    tmdbService
+      .getSeasonEpisodes(activeModalMedia.tmdbId, selectedSeason, language)
+      .then((eps) => {
+        if (active) setLiveEpisodes(eps);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeModalMedia, selectedSeason, language]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -20,13 +79,13 @@ export default function MediaModal() {
 
   if (!activeModalMedia) return null;
 
-  const media = activeModalMedia;
+  const media = enrichedMedia || activeModalMedia;
   const inWatchlist = isInWatchlist(media.id);
   const isSeriesOrAnime = media.type === 'tv' || media.type === 'anime';
 
   const currentSeasonData =
     media.seasons?.find((s) => s.seasonNumber === selectedSeason) || media.seasons?.[0];
-  const episodes = currentSeasonData?.episodes || t.modal.fallbackEpisodes;
+  const episodes = liveEpisodes || currentSeasonData?.episodes || t.modal.fallbackEpisodes;
 
   return (
     <div className="modal-overlay" onClick={closeModal}>
@@ -82,7 +141,7 @@ export default function MediaModal() {
                   type="button"
                   className="btn-primary"
                   onClick={() => {
-                    startPlaying(media, 1, 1);
+                    startPlaying(media, selectedSeason, 1);
                     closeModal();
                   }}
                 >
