@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   X,
   ChevronLeft,
@@ -19,6 +19,7 @@ import SourceServerSelector from './SourceServerSelector';
 export default function VideoPlayer() {
   const { playerState, closePlayer, switchServer, switchEpisode, language, isRTL, t } = usePlayer();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const overlayRef = useRef(null);
   const [resolvedTrailer, setResolvedTrailer] = useState(null);
   const [loadingTrailer, setLoadingTrailer] = useState(false);
 
@@ -129,19 +130,27 @@ export default function VideoPlayer() {
   }, [isOpen, media, serverId, language]);
 
   const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const target = overlayRef.current || document.documentElement;
+    if (!fsEl) {
+      const req = target.requestFullscreen || target.webkitRequestFullscreen;
+      req?.call(target)?.catch?.(() => {});
     } else {
-      document.exitFullscreen?.().catch(() => {});
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      exit?.call(document)?.catch?.(() => {});
     }
   }, []);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -208,7 +217,7 @@ export default function VideoPlayer() {
   const activeServer = STREAM_SERVERS.find((s) => s.id === serverId) || STREAM_SERVERS[0];
 
   return (
-    <div className="player-fullscreen-overlay">
+    <div ref={overlayRef} className="player-fullscreen-overlay">
       <header className="player-topbar">
         <div className="player-title-info">
           <span className="player-title-text">{media.title}</span>
@@ -272,7 +281,7 @@ export default function VideoPlayer() {
             src={streamUrl}
             title={media.title}
             className="player-iframe"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen *"
             allowFullScreen
           />
         ) : (

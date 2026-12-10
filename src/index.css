@@ -1463,6 +1463,8 @@ body {
 
 .player-stage {
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
   position: relative;
   display: flex;
   align-items: center;
@@ -1471,6 +1473,8 @@ body {
 }
 
 .player-iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   border: none;
