@@ -65,6 +65,16 @@ function mapTmdbGenres(genreIds = [], mediaType, lang = 'fr') {
   return mapped.length > 0 ? mapped : [lang === 'ar' ? 'دراما' : lang === 'en' ? 'Drama' : 'Drame'];
 }
 
+function getTodayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function isReleased(item) {
+  const dateStr = item.release_date || item.first_air_date;
+  if (!dateStr) return true;
+  return dateStr <= getTodayIso();
+}
+
 function normalizeTmdbItem(item, forcedType = null, lang = 'fr') {
   const rawType = forcedType || item.media_type || (item.first_air_date ? 'tv' : 'movie');
   const isAnime =
@@ -141,19 +151,19 @@ export const tmdbService = {
       ]);
 
       const trendingMovies = (trendingMoviesRes?.results || [])
-        .filter((i) => i.poster_path)
+        .filter((i) => i.poster_path && isReleased(i))
         .map((i) => normalizeTmdbItem(i, 'movie', lang));
 
       const seriesItems = (popularSeriesRes?.results || [])
-        .filter((i) => i.poster_path)
+        .filter((i) => i.poster_path && isReleased(i))
         .map((i) => normalizeTmdbItem(i, 'tv', lang));
 
       const animeItems = (animeRes?.results || [])
-        .filter((i) => i.poster_path)
+        .filter((i) => i.poster_path && isReleased(i))
         .map((i) => normalizeTmdbItem(i, 'anime', lang));
 
       const auteurItems = (topRatedRes?.results || [])
-        .filter((i) => i.poster_path)
+        .filter((i) => i.poster_path && isReleased(i))
         .map((i) => normalizeTmdbItem(i, 'movie', lang));
 
       const featured = trendingMovies.find((m) => m.backdrop) || trendingMovies[0] || null;
@@ -176,6 +186,7 @@ export const tmdbService = {
     if (!tmdbService.hasApiKey()) return null;
 
     try {
+      const today = getTodayIso();
       const sortBy = genre === 'auteur' ? 'vote_average.desc' : 'popularity.desc';
       const voteMin = genre === 'auteur' ? { 'vote_count.gte': '500' } : {};
 
@@ -185,6 +196,7 @@ export const tmdbService = {
           {
             with_genres: '16',
             with_original_language: 'ja',
+            'first_air_date.lte': today,
             sort_by: sortBy,
             page,
             ...voteMin,
@@ -193,7 +205,7 @@ export const tmdbService = {
         );
         return {
           items: (data?.results || [])
-            .filter((i) => i.poster_path)
+            .filter((i) => i.poster_path && isReleased(i))
             .map((i) => normalizeTmdbItem(i, 'anime', lang)),
           totalPages: Math.min(data?.total_pages || 1, 50),
         };
@@ -204,6 +216,7 @@ export const tmdbService = {
         const data = await tmdbFetch(
           '/discover/movie',
           {
+            'primary_release_date.lte': today,
             sort_by: sortBy,
             page,
             ...(genreId ? { with_genres: String(genreId) } : {}),
@@ -213,7 +226,7 @@ export const tmdbService = {
         );
         return {
           items: (data?.results || [])
-            .filter((i) => i.poster_path)
+            .filter((i) => i.poster_path && isReleased(i))
             .map((i) => normalizeTmdbItem(i, 'movie', lang)),
           totalPages: Math.min(data?.total_pages || 1, 50),
         };
@@ -224,6 +237,7 @@ export const tmdbService = {
         const data = await tmdbFetch(
           '/discover/tv',
           {
+            'first_air_date.lte': today,
             sort_by: sortBy,
             page,
             ...(genreId ? { with_genres: String(genreId) } : {}),
@@ -233,7 +247,7 @@ export const tmdbService = {
         );
         return {
           items: (data?.results || [])
-            .filter((i) => i.poster_path)
+            .filter((i) => i.poster_path && isReleased(i))
             .map((i) => normalizeTmdbItem(i, 'tv', lang)),
           totalPages: Math.min(data?.total_pages || 1, 50),
         };
@@ -247,6 +261,7 @@ export const tmdbService = {
         tmdbFetch(
           '/discover/movie',
           {
+            'primary_release_date.lte': today,
             sort_by: sortBy,
             page,
             ...(movieGenreId ? { with_genres: String(movieGenreId) } : {}),
@@ -257,6 +272,7 @@ export const tmdbService = {
         tmdbFetch(
           '/discover/tv',
           {
+            'first_air_date.lte': today,
             sort_by: sortBy,
             page,
             ...(tvGenreId ? { with_genres: String(tvGenreId) } : {}),
@@ -267,10 +283,10 @@ export const tmdbService = {
       ]);
 
       const movies = (moviesData?.results || [])
-        .filter((i) => i.poster_path)
+        .filter((i) => i.poster_path && isReleased(i))
         .map((i) => normalizeTmdbItem(i, 'movie', lang));
       const tv = (tvData?.results || [])
-        .filter((i) => i.poster_path)
+        .filter((i) => i.poster_path && isReleased(i))
         .map((i) => normalizeTmdbItem(i, 'tv', lang));
 
       // Interleave movies and series cleanly

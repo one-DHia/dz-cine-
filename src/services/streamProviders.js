@@ -1,14 +1,40 @@
 /**
  * Service de gestion des serveurs de streaming multi-sources.
- * Fournit des flux haute définition avec sous-titres intégrés (VOSTFR, VF, Multi-langues).
+ * Inclut les sources d'origine du dépôt (vidsrc.me, vidsrc.xyz) ainsi que les miroirs et bandes-annonces TMDB.
  */
 
 export const STREAM_SERVERS = [
   {
     id: 'server1',
-    name: 'Serveur Alpha (HD)',
-    tag: 'VOSTFR & Multi',
+    name: 'Source A (vidsrc.me)',
+    tag: 'Principal',
     badge: 'Recommandé',
+    description: 'Source principale HD avec sous-titres intégrés',
+    getUrl: (tmdbId, type, season = 1, episode = 1) => {
+      if (type === 'movie') {
+        return `https://vidsrc.me/embed/movie?tmdb=${tmdbId}`;
+      }
+      return `https://vidsrc.me/embed/tv?tmdb=${tmdbId}&sea=${season}&epi=${episode}`;
+    },
+  },
+  {
+    id: 'server2',
+    name: 'Source B (vidsrc.xyz)',
+    tag: 'HD',
+    badge: 'Miroir',
+    description: 'Source secondaire rapide (vidsrc.xyz)',
+    getUrl: (tmdbId, type, season = 1, episode = 1) => {
+      if (type === 'movie') {
+        return `https://vidsrc.xyz/embed/movie/${tmdbId}`;
+      }
+      return `https://vidsrc.xyz/embed/tv/${tmdbId}/${season}-${episode}`;
+    },
+  },
+  {
+    id: 'server3',
+    name: 'Serveur Alpha (vidsrc.to)',
+    tag: 'VOSTFR & Multi',
+    badge: 'Multi',
     description: 'Flux haute vitesse avec sous-titres FR/EN intégrés',
     getUrl: (tmdbId, type, season = 1, episode = 1) => {
       if (type === 'movie') {
@@ -18,8 +44,8 @@ export const STREAM_SERVERS = [
     },
   },
   {
-    id: 'server2',
-    name: 'Serveur Beta (Ultra HD)',
+    id: 'server5',
+    name: 'Serveur Beta (embed.su)',
     tag: 'VF & VOSTFR',
     badge: 'Ultra HD',
     description: 'Serveur rapide avec sélection audio et sous-titres',
@@ -31,8 +57,8 @@ export const STREAM_SERVERS = [
     },
   },
   {
-    id: 'server3',
-    name: 'Serveur Gamma (Miroir)',
+    id: 'server6',
+    name: 'Serveur Gamma (multiembed)',
     tag: 'Multi-langues',
     badge: 'Secours',
     description: 'Miroir international direct avec pistes multi-langues',
@@ -45,8 +71,8 @@ export const STREAM_SERVERS = [
   },
   {
     id: 'server4',
-    name: 'Serveur Delta (Bande-annonce TMDB)',
-    tag: 'Bande-Annonce',
+    name: 'Bande-annonce (TMDB)',
+    tag: 'Officiel',
     badge: 'Direct',
     description: 'Bande-annonce officielle récupérée via TMDB / YouTube',
     getUrl: (_tmdbId, _type, _season = 1, _episode = 1, customTrailer = null) => {
