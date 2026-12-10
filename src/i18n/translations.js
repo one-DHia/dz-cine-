@@ -135,6 +135,10 @@ export const TRANSLATIONS = {
       loadingTrailer: 'Chargement de la bande-annonce TMDB…',
       trailerUnavailable: 'Bande-annonce indisponible',
       trailerHint: 'Configurez VITE_TMDB_API_KEY dans le fichier .env ou sélectionnez un autre serveur ci-dessus.',
+      shieldOn: 'Bouclier ON',
+      shieldOff: 'Bouclier OFF',
+      shieldTitleOn: 'Anti-popup actif (cliquez pour désactiver si un serveur bloque)',
+      shieldTitleOff: 'Anti-popup désactivé (cliquez pour activer la protection)',
     },
     watchlistPage: {
       title: 'Ma Liste de Favoris',
@@ -358,6 +362,10 @@ export const TRANSLATIONS = {
       loadingTrailer: 'Loading official TMDB trailer…',
       trailerUnavailable: 'Trailer unavailable',
       trailerHint: 'Configure VITE_TMDB_API_KEY in your .env file or switch to another server above.',
+      shieldOn: 'Shield ON',
+      shieldOff: 'Shield OFF',
+      shieldTitleOn: 'Popup shield active (click to disable if a server blocks playback)',
+      shieldTitleOff: 'Popup shield off (click to enable protection)',
     },
     watchlistPage: {
       title: 'My Favorites',
@@ -581,6 +589,10 @@ export const TRANSLATIONS = {
       loadingTrailer: 'جارٍ تحميل الإعلان الرسمي من TMDB…',
       trailerUnavailable: 'الإعلان غير متوفر',
       trailerHint: 'أضف مفتاح VITE_TMDB_API_KEY في ملف .env أو اختر سيرفر آخر من الأعلى.',
+      shieldOn: 'الدرع مفعّل',
+      shieldOff: 'الدرع متوقف',
+      shieldTitleOn: 'مانع النوافذ المنبثقة مفعّل (اضغط لإيقافه إذا رفض السيرفر التشغيل)',
+      shieldTitleOff: 'مانع النوافذ المنبثقة متوقف (اضغط لتفعيل الحماية)',
     },
     watchlistPage: {
       title: 'قائمة المفضلة',

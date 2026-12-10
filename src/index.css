@@ -1540,6 +1540,34 @@ body::before {
   box-shadow: 0 4px 14px var(--accent-gold-glow);
 }
 
+.player-shield-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: var(--radius-full);
+  background: rgba(243, 237, 226, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--trans-fast);
+}
+
+.player-shield-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+}
+
+.player-shield-btn.active {
+  background: rgba(92, 225, 168, 0.14);
+  border-color: rgba(92, 225, 168, 0.45);
+  color: var(--accent-green);
+}
+
 .player-close-btn {
   width: 38px;
   height: 38px;

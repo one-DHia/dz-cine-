@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { X, ChevronLeft, ChevronRight, Maximize, Minimize, ShieldCheck, Film } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Maximize, Minimize, ShieldCheck, ShieldOff, Film } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { getStreamUrl, STREAM_SERVERS } from '../services/streamProviders';
 import { tmdbService } from '../services/tmdbService';
@@ -8,6 +8,7 @@ import SourceServerSelector from './SourceServerSelector';
 export default function VideoPlayer() {
   const { playerState, closePlayer, switchServer, switchEpisode, language, isRTL, t } = usePlayer();
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [shieldEnabled, setShieldEnabled] = useState(true);
   const [resolvedTrailer, setResolvedTrailer] = useState(null);
   const [loadingTrailer, setLoadingTrailer] = useState(false);
 
@@ -144,6 +145,17 @@ export default function VideoPlayer() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             type="button"
+            className={`player-shield-btn ${shieldEnabled ? 'active' : ''}`}
+            onClick={() => setShieldEnabled((prev) => !prev)}
+            title={shieldEnabled ? t.player.shieldTitleOn : t.player.shieldTitleOff}
+            aria-pressed={shieldEnabled}
+          >
+            {shieldEnabled ? <ShieldCheck size={15} /> : <ShieldOff size={15} />}
+            <span>{shieldEnabled ? t.player.shieldOn : t.player.shieldOff}</span>
+          </button>
+
+          <button
+            type="button"
             className="player-close-btn"
             onClick={toggleFullscreen}
             title={isFullscreen ? t.player.exitFullscreen : t.player.fullscreen}
@@ -172,10 +184,14 @@ export default function VideoPlayer() {
           </div>
         ) : streamUrl ? (
           <iframe
-            key={`${media.id}-${season}-${episode}-${serverId}-${streamUrl}`}
+            key={`${media.id}-${season}-${episode}-${serverId}-${streamUrl}-${shieldEnabled}`}
             src={streamUrl}
             title={media.title}
             className="player-iframe"
+            referrerPolicy="no-referrer"
+            {...(shieldEnabled
+              ? { sandbox: 'allow-scripts allow-same-origin allow-forms allow-presentation' }
+              : {})}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
             allowFullScreen
           />

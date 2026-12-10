@@ -2,6 +2,14 @@
   command = "npm run build"
   publish = "dist"
 
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://image.tmdb.org https://placehold.co; connect-src 'self' https://api.themoviedb.org; frame-src https://vidsrc.to https://embed.su https://multiembed.mov https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
